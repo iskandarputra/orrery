@@ -44,6 +44,8 @@ from anywhere, so what is _inside_ a file is never allowed to act:
   `http(s)` link is handed to the operating system instead of being followed.
 - A PDF's own JavaScript is never executed (`isEvalSupported: false`,
   `enableXfa: false`). Forms still fill in; only their scripting is absent.
+- The interface itself is served over `orrery-app://`, which answers for the
+  built renderer's own files and returns a 404 for anything outside them.
 - Local files reach the renderer over a read-only `orrery-asset://` protocol
   rather than by disabling `webSecurity`.
 

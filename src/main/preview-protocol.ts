@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { net, protocol } from 'electron'
+import { net, protocol, type CustomScheme } from 'electron'
 import { PAGE_SCHEME, parsePageAssetUrl, resolveUnderRoot } from '@core/preview-asset'
 import { READER_FILE, READER_HOST, READER_SCRIPT, readerScriptUrl } from '@core/preview-reader'
 
@@ -83,24 +83,20 @@ export function dropAllPreviews(): void {
 }
 
 /**
- * Must run before app `ready`.
- *
  * `standard` so the URL parses into an origin the frame can be given, and
  * `secure` so it is not treated as a downgrade by the page embedding it.
  * Deliberately without `supportFetchAPI` or `corsEnabled`: this scheme exists
  * to be *navigated to* by one frame, and a page that could `fetch()` its own
  * source back is a capability nothing here needs.
  */
-export function registerPreviewScheme(): void {
-  protocol.registerSchemesAsPrivileged([
-    { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
-    // The files a page may load, on a scheme of their own. Same restraint: it
-    // is fetched as a subresource by one frame and nothing more, so neither
-    // `supportFetchAPI` nor `corsEnabled` — a page that could read back the
-    // bytes of what it names is the capability this exists to withhold.
-    { scheme: PAGE_SCHEME, privileges: { standard: true, secure: true } }
-  ])
-}
+export const PREVIEW_SCHEMES: CustomScheme[] = [
+  { scheme: PREVIEW_SCHEME, privileges: { standard: true, secure: true } },
+  // The files a page may load, on a scheme of their own. Same restraint: it
+  // is fetched as a subresource by one frame and nothing more, so neither
+  // `supportFetchAPI` nor `corsEnabled` — a page that could read back the
+  // bytes of what it names is the capability this exists to withhold.
+  { scheme: PAGE_SCHEME, privileges: { standard: true, secure: true } }
+]
 
 /**
  * The app's own script, added to every page as it is served.

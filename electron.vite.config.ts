@@ -33,6 +33,9 @@ export default defineConfig({
      */
     server: { port: 5273, strictPort: true },
     plugins: [react()],
+    // electron-vite leaves the renderer unminified unless told, and so v0.1.0
+    // shipped 3.2MB of JavaScript to parse on the way to the first paint.
+    build: { minify: 'esbuild' },
     resolve: {
       alias: {
         '@shared': shared,

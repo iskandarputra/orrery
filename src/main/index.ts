@@ -1,12 +1,9 @@
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app, protocol } from 'electron'
 import { openArguments } from '@core/open-arguments'
-import { handleAssetProtocol, registerAssetScheme } from './asset-protocol'
-import {
-  handlePageAssetProtocol,
-  handlePreviewProtocol,
-  registerPreviewScheme
-} from './preview-protocol'
+import { APP_SCHEMES, handleAppProtocol } from './app-protocol'
+import { ASSET_SCHEMES, handleAssetProtocol } from './asset-protocol'
+import { handlePageAssetProtocol, handlePreviewProtocol, PREVIEW_SCHEMES } from './preview-protocol'
 import { registerIpcHandlers } from './ipc/handlers'
 import { send } from './ipc/registry'
 import { buildAppMenu } from './menu'
@@ -58,9 +55,9 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  // Privileged scheme registration must happen before app `ready`.
-  registerAssetScheme()
-  registerPreviewScheme()
+  // Before app `ready`, and in one call: Electron documents that it may only be
+  // made once.
+  protocol.registerSchemesAsPrivileged([...APP_SCHEMES, ...ASSET_SCHEMES, ...PREVIEW_SCHEMES])
 
   const settings = new SettingsStore(app.getPath('userData'))
 
@@ -251,6 +248,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     await settings.load()
+    handleAppProtocol(join(__dirname, '../renderer'))
     handleAssetProtocol((filePath) => pdfDrafts.peek(filePath))
     handlePreviewProtocol()
     handlePageAssetProtocol()
