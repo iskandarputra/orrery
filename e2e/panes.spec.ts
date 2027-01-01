@@ -100,7 +100,7 @@ test('focus cycles through the panes and wraps', async () => {
 test('a file opens into a column of its own from the tree', async () => {
   await reset('One.md')
   await page.locator('.tree-row--file', { hasText: 'Three.md' }).click({ button: 'right' })
-  await page.locator('.ctx-menu__item', { hasText: 'Open to the Side' }).click()
+  await page.locator('.ctx-menu__item', { hasText: 'Open to the side' }).click()
 
   await expect(panes()).toHaveCount(2)
   // In the new pane, and focused there, which is where the next keystroke goes.
@@ -199,6 +199,20 @@ test('zoom scales the interface, and remembers the level', async () => {
 
   await runCommand('view.zoomReset')
   await expect.poll(factor).toBeCloseTo(before, 2)
+})
+
+test('tabs opened just before the window goes are there when it comes back', async () => {
+  await page.locator('.tree-row--file', { hasText: 'Two.md' }).click()
+  await page.locator('.tab', { hasText: 'Two.md' }).getByRole('button').click()
+  await expect(page.locator('.tab', { hasText: 'Two.md' })).toHaveCount(0)
+  // Long enough for that to be saved, so what comes next is the only change.
+  await page.waitForTimeout(700)
+
+  await page.locator('.tree-row--file', { hasText: 'Two.md' }).click()
+  await expect(page.locator('.tab--active')).toContainText('Two.md')
+  await page.reload()
+  await expect(page.locator('.tab--active')).toContainText('Two.md', { timeout: 15_000 })
+  await expect(page.locator('.tab')).toHaveCount(5)
 })
 
 test('a workspace reopens the layout it was saved from', async () => {

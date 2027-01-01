@@ -11,6 +11,7 @@ import { activatePlugins } from './plugins/registry'
 import { surfaceCreateCommands } from './plugins/surface-commands'
 import { invoke, on } from './services/client'
 import { startTooltips } from './services/tooltips'
+import { flushSession } from './state/documents'
 import { useStore } from './state/store'
 
 /**
@@ -74,6 +75,7 @@ export function bootstrap(): CommandRegistry {
   on('git:changed', ({ rootPath }) => {
     if (rootPath === useStore.getState().rootPath) useStore.getState().noteGitChange('repository')
   })
+  window.addEventListener('pagehide', flushSession)
   // Coming back to the window is when edits made elsewhere are most likely,
   // and the vault watch cannot see them in a folder the tree has closed.
   window.addEventListener('focus', () => useStore.getState().noteGitChange('worktree'))
