@@ -116,14 +116,31 @@ test('pressing a button that opens a menu does not leave its tooltip behind', as
   await page.keyboard.press('Escape')
 })
 
-test('a menu under a button on the left edge stays inside the window', async () => {
-  await page.locator('.sidebar__actions button[title="More file actions"]').click()
+test('a menu under a button near the left edge stays inside the window', async () => {
+  // Narrow enough that the file actions drop to a line of their own, starting
+  // from the left. At the default width they are too far right to show this.
+  const width = (to: number): Promise<void> =>
+    page.evaluate(async (w) => {
+      const { sidebar } = await window.orrery.invoke('settings:get', undefined)
+      await window.orrery.invoke('settings:set', { sidebar: { ...sidebar, width: w } })
+    }, to)
+  await width(180)
+  await page.reload()
+  const more = page.locator('.sidebar__actions button[title="More file actions"]')
+  await expect(more).toBeVisible({ timeout: 15_000 })
+  await more.click()
   const menu = page.locator('.ctx-menu')
   await expect(menu).toBeVisible()
-  // Lined up with the right of its button, it started 20px off the window.
-  expect((await menu.boundingBox())!.x).toBeGreaterThanOrEqual(0)
+  const button = (await more.boundingBox())!
+  const box = (await menu.boundingBox())!
+  // Lined up with the right of its button it would start off the window, which
+  // is what makes the next line worth checking.
+  expect(button.x + button.width - box.width).toBeLessThan(0)
+  expect(box.x).toBeGreaterThanOrEqual(0)
   await page.keyboard.press('Escape')
-  await expect(menu).toHaveCount(0)
+  await width(260)
+  await page.reload()
+  await expect(more).toBeVisible({ timeout: 15_000 })
 })
 
 test('a tooltip stays on screen at the edges', async () => {
