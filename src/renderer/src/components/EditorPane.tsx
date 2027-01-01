@@ -11,13 +11,34 @@ import { openDocument, replayDiagnostics } from '@/editor/lsp-session'
 import { documentTypography } from '@/editor/typography'
 import { equalSizes, fitSizes, resizePanes, toColumns } from '@core/pane-sizes'
 import { useStore } from '@/state/store'
-import { surfaceForKind } from '@/plugins/registry'
+import { editorExtensionCount, surfaceForKind } from '@/plugins/registry'
 import { isHtmlFile } from '@core/html-document'
-import { settingsForDocument } from '@core/view-mode'
+import { sameForEditor } from '@core/settings-identity'
+import { settingsForDocument, type ViewMode } from '@core/view-mode'
+import type { DocumentKind } from '@core/document-kind'
+import type { Settings } from '@shared/settings'
 import { CanvasEditor } from './CanvasEditor'
 import { DiffView } from './DiffView'
 import { HtmlPreview } from './HtmlPreview'
 import { EmptyState } from './PanelBits'
+
+/** Everything that decides which extensions a view carries. */
+interface BuiltFor {
+  settings: Settings
+  kind: DocumentKind
+  viewMode: ViewMode | undefined
+  /** A user plugin loads after the first tab may already be on screen. */
+  plugins: number
+}
+
+function configure(view: EditorView, wanted: BuiltFor): BuiltFor {
+  view.dispatch({
+    effects: settingsCompartment.reconfigure(
+      settingsExtensions(settingsForDocument(wanted.settings, wanted.viewMode), wanted.kind)
+    )
+  })
+  return wanted
+}
 
 /**
  * One editing surface: a CodeMirror view, or a board when the buffer is a
@@ -39,6 +60,8 @@ function Pane({
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const shownIdRef = useRef<string | null>(null)
+  /** What the view on screen was last configured for. */
+  const builtForRef = useRef<BuiltFor | null>(null)
   const settings = useStore((s) => s.settings)
   const kind = useStore((s) => (bufferId ? s.buffers[bufferId]?.kind : undefined))
   const isDirty = useStore((s) => (bufferId ? (s.buffers[bufferId]?.isDirty ?? false) : false))
@@ -89,13 +112,11 @@ function Pane({
     // States created while in the background may carry stale settings.
     const shown = useStore.getState().buffers[bufferId]
     const shownKind = shown?.kind ?? 'markdown'
-    view.dispatch({
-      effects: settingsCompartment.reconfigure(
-        settingsExtensions(
-          settingsForDocument(useStore.getState().settings, shown?.viewMode),
-          shownKind
-        )
-      )
+    builtForRef.current = configure(view, {
+      settings: useStore.getState().settings,
+      kind: shownKind,
+      viewMode: shown?.viewMode,
+      plugins: editorExtensionCount()
     })
     // Grammars are code-split, so a code buffer opens unhighlighted for as
     // long as its language takes to arrive.
@@ -121,11 +142,28 @@ function Pane({
   }, [bufferId])
 
   useEffect(() => {
-    viewRef.current?.dispatch({
-      effects: settingsCompartment.reconfigure(
-        settingsExtensions(settingsForDocument(settings, viewMode), kind ?? 'markdown')
-      )
-    })
+    const view = viewRef.current
+    if (!view) return
+    const wanted: BuiltFor = {
+      settings,
+      kind: kind ?? 'markdown',
+      viewMode,
+      plugins: editorExtensionCount()
+    }
+    const built = builtForRef.current
+    // Most settings writes are the app noting which tabs are open, and showing
+    // a buffer has just configured the view for it above. Rebuilding for either
+    // throws away every view plugin for nothing, pending hovers included.
+    if (
+      built &&
+      built.kind === wanted.kind &&
+      built.viewMode === wanted.viewMode &&
+      built.plugins === wanted.plugins &&
+      sameForEditor(built.settings, wanted.settings)
+    ) {
+      return
+    }
+    builtForRef.current = configure(view, wanted)
     // `kind` matters as much as the settings do: it decides whether this buffer
     // gets the markdown machinery or the code one. So does the note's own view
     // mode, which the header switch changes without touching the settings.

@@ -38,9 +38,23 @@ export function minimap(enabled: boolean, options: MinimapOptions = {}): Extensi
       showOverlay: 'always'
     })),
     runs.length > 0 ? changeBands(runs) : [],
+    firstDraw,
     minimapTheme
   ]
 }
+
+/**
+ * One empty update, a frame after the minimap is added.
+ *
+ * The package builds its canvas when it is created and sizes and draws it only
+ * when the editor next updates, so switching the minimap on put a zero-width
+ * strip on screen until something else happened. That went unseen while every
+ * settings change rebuilt the editor twice: the second rebuild was the update.
+ */
+const firstDraw = ViewPlugin.define((view) => {
+  const frame = requestAnimationFrame(() => view.dispatch({}))
+  return { destroy: () => cancelAnimationFrame(frame) }
+})
 
 /**
  * The package's own scale, which it does not export.

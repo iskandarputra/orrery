@@ -48,6 +48,11 @@ export function pluginEditorExtensions(settings: Settings): Extension[] {
   return editorExtensionFactories.map((factory) => factory(settings))
 }
 
+/** How many there are, so an editor can tell that one arrived after it was built. */
+export function editorExtensionCount(): number {
+  return editorExtensionFactories.length
+}
+
 /** Every registered surface, for building commands and menus from them. */
 export function allDocumentSurfaces(): readonly DocumentSurface[] {
   return documentSurfaces

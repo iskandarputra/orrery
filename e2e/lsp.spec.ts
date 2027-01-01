@@ -129,12 +129,10 @@ test('hovering a symbol shows what the server knows about it', async () => {
   // above is one hover, so a second means CodeMirror asked and the tooltip is
   // what went missing, and only one means the pointer never reached it.
   //
-  // CI has only ever shown one. Ruled out there, each by a run that reported
-  // it: the server answering, the point hovered, the mousemoves the editor
-  // received (the same 28, at the same points, with no mouseleave, as a
-  // passing local run), the page's visibility, focus and frame rate, its
-  // window and screen size; and, locally, hiding user fonts. No other spec
-  // changes the environment this one inherits. What differs is still unknown.
+  // CI only ever showed one. Opening a file saves the session 400ms later,
+  // any settings write rebuilt the editor, and the rebuild threw away the hover
+  // that was waiting. CI's pointer stopped moving at 440ms. The test below
+  // makes that write happen on purpose.
   const hovers = (): string[] =>
     (existsSync(stubLog) ? readFileSync(stubLog, 'utf-8') : '')
       .split('\n')
@@ -149,6 +147,25 @@ test('hovering a symbol shows what the server knows about it', async () => {
     )
   }
   await expect(tip).toContainText('stub docs for')
+})
+
+test('a hover survives the app saving its own state', async () => {
+  await open('code.ts')
+  // Past the session save that opening a file causes, so the only write during
+  // the hover is the one made here.
+  await page.waitForTimeout(1000)
+  await page.mouse.move(5, 5)
+  await expect(page.locator('.cm-or-hover')).toHaveCount(0)
+
+  const box = (await page.locator('.cm-content .cm-line').first().boundingBox())!
+  await page.mouse.move(box.x + 48, box.y + box.height / 2, { steps: 3 })
+  // Main announcing a change, inside the 300ms the pointer has to rest.
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.webContents.send('settings:changed', {
+      recentFiles: [`/elsewhere/${Date.now()}.md`]
+    })
+  })
+  await expect(page.locator('.cm-or-hover')).toContainText('stub docs for', { timeout: 5_000 })
 })
 
 test('go to definition jumps to the other file', async () => {

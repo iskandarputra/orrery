@@ -1,5 +1,6 @@
 import type { StateCreator } from 'zustand'
 import { defaultSettings, type Settings } from '@shared/settings'
+import { keepUnchanged } from '@core/settings-identity'
 import { remember, withdraw, type HtmlGrant } from '@core/html-trust'
 import { getTheme } from '@/themes/themes'
 import { invoke } from '@/services/client'
@@ -349,7 +350,13 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
 
   updateSettings(patch) {
     set({ settings: { ...get().settings, ...patch } })
-    void invoke('settings:set', patch).then((confirmed) => set({ settings: confirmed }))
+    void invoke('settings:set', patch).then((confirmed) => {
+      // The reply is a copy, so taken as it comes it changes the identity of
+      // every setting and re-renders everything that reads one.
+      const held = get().settings
+      const settings = keepUnchanged(held, confirmed)
+      if (settings !== held) set({ settings })
+    })
   },
 
   adoptSettings(changed) {
