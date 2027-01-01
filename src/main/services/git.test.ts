@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -366,5 +366,48 @@ describe('a git that stops listening', () => {
       rmSync(dir, { recursive: true, force: true })
     }
     expect(uncaught).toEqual([])
+  })
+})
+
+describe('the history of one file', () => {
+  const as = (name: string, message: string): void => {
+    execFileSync('git', ['add', '-A'], { cwd: repo })
+    execFileSync('git', ['-c', `user.name=${name}`, 'commit', '-qm', message], { cwd: repo })
+  }
+
+  it('says who changed each line, and which are not committed', async () => {
+    writeFileSync(join(repo, 'code.ts'), 'one\ntwo\n')
+    as('Ada', 'write it')
+    writeFileSync(join(repo, 'code.ts'), 'one\nTWO\n')
+    as('Grace', 'shout')
+    writeFileSync(join(repo, 'code.ts'), 'one\nTWO\nthree\n')
+    const lines = await git.blame(join(repo, 'code.ts'))
+    expect(lines.slice(0, 2).map((l) => [l.author, l.subject])).toEqual([
+      ['Ada', 'write it'],
+      ['Grace', 'shout']
+    ])
+    expect(lines[2]?.hash).toMatch(/^0+$/)
+  })
+
+  it('reads past a rename, under the name the file had then', async () => {
+    writeFileSync(join(repo, 'café one.ts'), 'a\nb\nc\nd\n')
+    as('Ada', 'first')
+    renameSync(join(repo, 'café one.ts'), join(repo, 'two.ts'))
+    as('Ada', 'rename')
+    writeFileSync(join(repo, 'unrelated.ts'), 'x\n')
+    as('Ada', 'something else')
+    const commits = await git.fileHistory(join(repo, 'two.ts'), 50)
+    expect(commits.map((c) => [c.subject, c.path])).toEqual([
+      ['rename', 'two.ts'],
+      ['first', 'café one.ts']
+    ])
+  })
+
+  it('is empty outside a repository', async () => {
+    const plain = mkdtempSync(join(tmpdir(), 'orrery-plain-'))
+    writeFileSync(join(plain, 'a.ts'), 'a\n')
+    expect(await git.blame(join(plain, 'a.ts'))).toEqual([])
+    expect(await git.fileHistory(join(plain, 'a.ts'), 50)).toEqual([])
+    rmSync(plain, { recursive: true, force: true })
   })
 })

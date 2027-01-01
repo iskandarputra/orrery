@@ -7180,3 +7180,33 @@ kbd {
   font-family: var(--or-mono-font);
   font-size: var(--or-text-xs);
 }
+
+.file-history {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.file-history__commit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--or-radius-xs);
+  text-align: left;
+}
+
+.file-history__commit:hover {
+  background: var(--or-hover-bg);
+}
+
+.file-history__subject {
+  font-size: var(--or-text-sm);
+  color: var(--or-fg);
+}
+
+.file-history__meta {
+  font-size: var(--or-text-xs);
+  color: var(--or-fg-muted);
+}

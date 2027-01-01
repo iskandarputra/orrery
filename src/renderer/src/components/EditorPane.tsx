@@ -6,6 +6,7 @@ import { refreshStatsNow } from '@/state/editor-stats'
 import { bufferRegistry } from '@/editor/buffer-registry'
 import { settingsCompartment, settingsExtensions } from '@/editor/create-state'
 import { ensureLanguage } from '@/editor/code-language'
+import { refreshAnnotations } from '@/editor/annotations'
 import { refreshGitGutter } from '@/editor/git-gutter'
 import { openDocument, replayDiagnostics } from '@/editor/lsp-session'
 import { documentTypography } from '@/editor/typography'
@@ -180,6 +181,13 @@ function Pane({
     // And when the repository moves, wherever it was moved from. A commit made
     // in a terminal left every bar standing until the file was next saved.
   }, [bufferId, kind, isDirty, repositoryRevision])
+
+  // The same moments, and the switch itself.
+  const annotationsOn = useStore((s) => s.annotationsOn)
+  useEffect(() => {
+    const view = viewRef.current
+    if (view && kind === 'code' && !isDirty) void refreshAnnotations(view)
+  }, [bufferId, kind, isDirty, repositoryRevision, annotationsOn])
 
   // Keep the registry's copy fresh so store actions can read a consistent
   // state for a buffer whose pane isn't focused.

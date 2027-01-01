@@ -1,7 +1,7 @@
 import { builtinCommands } from './commands/builtins'
 import { openContextMenu } from './components/context-menu/context-menu'
 import { buildEditorMenu } from './components/editor-menu'
-import { editorMenuActions } from './components/editor-menu-actions'
+import { editorMenuActions, menuPlaceAt } from './components/editor-menu-actions'
 import { createCommandRegistry, type CommandRegistry } from './commands/registry'
 import { getActiveView } from './editor/active-view'
 import { routeDiagnostics } from './editor/lsp-session'
@@ -90,13 +90,29 @@ export function bootstrap(): CommandRegistry {
   on('mcp:serverChanged', (status) => useStore.getState().onMcpServerChanged(status))
   on('mcp:ask', (request) => useStore.getState().onMcpAsk(request))
   on('mcp:activity', () => void useStore.getState().refreshMcpLog())
+  // Where the click was, from the page itself: the request from main follows it,
+  // knows nothing of what is under the pointer, and counts in unzoomed pixels.
+  let clicked: { target: Element | null; x: number; y: number } | null = null
+  window.addEventListener(
+    'contextmenu',
+    (e) => {
+      const target = e.target instanceof Element ? e.target : null
+      clicked = { target, x: e.clientX, y: e.clientY }
+    },
+    true
+  )
   on('editor:contextMenu', (request) => {
     // The tab bar and file tree open their own menus on the DOM event; this
-    // one is the fallback for everywhere else, which in practice is the editor.
+    // one is for everywhere else: the editor, and every other place with text.
     if ((document.activeElement as HTMLElement | null)?.closest('.tree-row, .tab')) return
+    const { target, x, y } = clicked ?? { target: null, x: request.x, y: request.y }
+    const place = menuPlaceAt(target)
+    // On a label or an empty stretch of panel there is nothing to offer.
+    if (place.kind === 'field' && !request.isEditable && !request.selectionText.trim()) return
+    const run = (id: string): void => getRegistry()?.execute(id)
     openContextMenu(
-      { clientX: request.x, clientY: request.y },
-      buildEditorMenu(request, editorMenuActions())
+      { clientX: x, clientY: y },
+      buildEditorMenu(request, editorMenuActions(run, place), place)
     )
   })
 

@@ -10,6 +10,8 @@ import { BacklinksBody } from './BacklinksPanel'
 import { McpBody } from './McpPanel'
 import { OutgoingBody } from './OutgoingPanel'
 import { NoteAnalysisBody } from './NoteAnalysisPanel'
+import { ReferencesBody } from './ReferencesPanel'
+import { FileHistoryBody } from './FileHistoryPanel'
 import { TagsBody } from './TagsPanel'
 import { Icon, type IconName } from './Icon'
 import { EmptyState } from './PanelBits'
@@ -199,7 +201,8 @@ const GROUPS: PanelGroup[] = [
     views: [
       { id: 'backlinks', label: 'Incoming' },
       { id: 'outgoing', label: 'Outgoing' },
-      { id: 'analysis', label: 'Related' }
+      { id: 'analysis', label: 'Related' },
+      { id: 'references', label: 'References' }
     ]
   },
   {
@@ -208,6 +211,7 @@ const GROUPS: PanelGroup[] = [
     icon: 'info',
     views: [
       { id: 'stats', label: 'Statistics' },
+      { id: 'history', label: 'History' },
       { id: 'tags', label: 'Tags' }
     ]
   },
@@ -310,6 +314,8 @@ export function RightPanel(): React.JSX.Element {
             {panel === 'ai' && <AiChatBody />}
             {panel === 'stats' && <DocStatsBody />}
             {panel === 'analysis' && <NoteAnalysisBody />}
+            {panel === 'references' && <ReferencesBody />}
+            {panel === 'history' && <FileHistoryBody />}
             {panel === 'tags' && <TagsBody />}
           </div>
         </aside>

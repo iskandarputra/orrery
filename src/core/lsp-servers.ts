@@ -23,6 +23,8 @@ export interface ServerSpec {
   args: string[]
   /** What the user would run to get it. Shown when it is missing. */
   install: string
+  /** Files that mark the top of a project in this language. */
+  rootMarkers: string[]
 }
 
 const SERVERS: ServerSpec[] = [
@@ -31,35 +33,40 @@ const SERVERS: ServerSpec[] = [
     label: 'TypeScript',
     command: 'typescript-language-server',
     args: ['--stdio'],
-    install: 'npm i -g typescript-language-server typescript'
+    install: 'npm i -g typescript-language-server typescript',
+    rootMarkers: ['tsconfig.json', 'jsconfig.json', 'package.json']
   },
   {
     languageId: 'python',
     label: 'Python',
     command: 'pyright-langserver',
     args: ['--stdio'],
-    install: 'npm i -g pyright'
+    install: 'npm i -g pyright',
+    rootMarkers: ['pyproject.toml', 'setup.py', 'requirements.txt']
   },
   {
     languageId: 'rust',
     label: 'Rust',
     command: 'rust-analyzer',
     args: [],
-    install: 'rustup component add rust-analyzer'
+    install: 'rustup component add rust-analyzer',
+    rootMarkers: ['Cargo.toml']
   },
   {
     languageId: 'go',
     label: 'Go',
     command: 'gopls',
     args: [],
-    install: 'go install golang.org/x/tools/gopls@latest'
+    install: 'go install golang.org/x/tools/gopls@latest',
+    rootMarkers: ['go.mod']
   },
   {
     languageId: 'json',
     label: 'JSON',
     command: 'vscode-json-language-server',
     args: ['--stdio'],
-    install: 'npm i -g vscode-langservers-extracted'
+    install: 'npm i -g vscode-langservers-extracted',
+    rootMarkers: []
   }
 ]
 

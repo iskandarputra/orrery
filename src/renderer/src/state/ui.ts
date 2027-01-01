@@ -1,3 +1,4 @@
+import type { CodeLocation } from '@core/code-locations'
 import type { StateCreator } from 'zustand'
 import { defaultSettings, type Settings } from '@shared/settings'
 import { keepUnchanged } from '@core/settings-identity'
@@ -56,8 +57,7 @@ export type PaletteMode =
   | 'themes'
 
 /** Tabs of the right side panel. */
-export type SidePanel =
-  'outline' | 'backlinks' | 'outgoing' | 'ai' | 'stats' | 'analysis' | 'tags' | 'mcp'
+export type SidePanel = Settings['rightPanel']['panel'] & string
 
 /** One run of code sharing a colour, as already worked out by the renderer. */
 export interface CodeSpan {
@@ -102,6 +102,10 @@ export interface UiSlice {
   settingsSection: SettingsSection
   /** Right side panel: everything about the note in front of you. */
   sidePanel: SidePanel | null
+  /** The last "find all references", which the panel keeps until the next. */
+  references: { symbol: string; locations: CodeLocation[] } | null
+  /** Whether code shows who last changed each line. Until the app closes. */
+  annotationsOn: boolean
   /** Full-screen vault graph overlay. */
   graphOpen: boolean
   /** Full-screen vault analytics overlay. */
@@ -202,6 +206,8 @@ export interface UiSlice {
   toggleSidePanel(panel: SidePanel): void
   /** Show a panel (or none) and remember the choice across restarts. */
   setSidePanel(panel: SidePanel | null): void
+  showReferences(found: { symbol: string; locations: CodeLocation[] }): void
+  toggleAnnotations(): void
   /** Open the search panel already looking for `query`. */
   searchVaultFor(query: string): void
   /** Open search limited to one folder, ready for a query. */
@@ -301,6 +307,8 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   settingsOpen: false,
   settingsSection: 'general',
   sidePanel: null,
+  references: null,
+  annotationsOn: false,
   graphOpen: false,
   analyticsOpen: false,
   historyOpen: false,
@@ -375,6 +383,15 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
 
   toggleSidePanel(panel) {
     get().setSidePanel(get().sidePanel === panel ? null : panel)
+  },
+
+  showReferences(references) {
+    set({ references })
+    get().setSidePanel('references')
+  },
+
+  toggleAnnotations() {
+    set((s) => ({ annotationsOn: !s.annotationsOn }))
   },
 
   searchVaultFor(query) {

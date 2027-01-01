@@ -1,3 +1,4 @@
+import type { EditorView } from '@codemirror/view'
 import { openSearchPanel, replaceNext } from '@codemirror/search'
 import { moveBlockDown, moveBlockUp } from '@/editor/block-move'
 import { unwrapParagraphs } from '@core/reflow'
@@ -13,10 +14,11 @@ import {
 import { openDailyNote } from '@/notes/daily'
 import { isHtmlFile } from '@core/html-document'
 import { stem } from '@core/paths'
+import { markdownForExport } from '@core/export-source'
 import { nextViewMode, shownViewMode, type ViewMode } from '@core/view-mode'
 import { toggleHighlight } from '@/editor/inline-format'
 import { mediaAtCursor } from '@/editor/live-preview/media-at-cursor'
-import { goToDefinition } from '@/editor/lsp-definition'
+import { findAllReferences, goBack, goTo, peek } from '@/editor/code-navigation'
 import { invoke } from '@/services/client'
 import { THEMES } from '@/themes/themes'
 import type { AppState } from '@/state/store'
@@ -68,6 +70,17 @@ function stepFontSize(state: AppState, by: number): void {
   const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, e.fontSize + by))
   if (next !== e.fontSize) state.updateSettings({ editor: { ...e, fontSize: next } })
 }
+
+/** What can be asked about the name under the cursor in a code file. */
+const CODE_COMMANDS: [string, string, (view: EditorView) => Promise<void>][] = [
+  ['code.goToDefinition', 'Go to definition', (v) => goTo(v, 'definition')],
+  ['code.goToTypeDefinition', 'Go to type definition', (v) => goTo(v, 'typeDefinition')],
+  ['code.goToSourceDefinition', 'Go to source definition', (v) => goTo(v, 'sourceDefinition')],
+  ['code.goToImplementation', 'Go to implementations', (v) => goTo(v, 'implementation')],
+  ['code.peekDefinition', 'Peek definition', (v) => peek(v, 'definition')],
+  ['code.peekReferences', 'Peek references', (v) => peek(v, 'references')],
+  ['code.findReferences', 'Find all references', findAllReferences]
+]
 
 /** Built-in commands referenced by menu items (src/main/menu.ts) by id. */
 export const builtinCommands: Command[] = [
@@ -153,6 +166,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'view.toggleFormattingBar',
     title: 'Toggle formatting bar',
+    scope: 'note',
     run: ({ store }) => store().toggleFormattingToolbar()
   },
   {
@@ -252,6 +266,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'view.modeHybrid',
     title: 'View mode: Hybrid (live preview)',
+    scope: 'note',
     run: ({ store }) => setActiveNoteMode(store(), () => 'live')
   },
   {
@@ -287,12 +302,14 @@ export const builtinCommands: Command[] = [
     // between source (edit) and hybrid (live).
     id: 'view.toggleSourceMode',
     title: 'Toggle source mode',
+    scope: 'note',
     run: ({ store }) =>
       setActiveNoteMode(store(), (shown) => (shown === 'source' ? 'live' : 'source'))
   },
   {
     id: 'view.toggleTypewriter',
     title: 'Toggle typewriter mode',
+    scope: 'note',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, typewriter: !e.typewriter } })
@@ -301,6 +318,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'view.toggleMinimap',
     title: 'Collapse or expand the minimap',
+    scope: 'code',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, minimapCollapsed: !e.minimapCollapsed } })
@@ -309,6 +327,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'view.toggleFocusMode',
     title: 'Toggle focus mode',
+    scope: 'note',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, focusMode: !e.focusMode } })
@@ -317,6 +336,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'view.toggleReflow',
     title: 'Toggle reflow paragraphs',
+    scope: 'note',
     run: ({ store }) => {
       const m = store().settings.markdown
       store().updateSettings({ markdown: { ...m, reflowParagraphs: !m.reflowParagraphs } })
@@ -384,6 +404,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'note.insertTemplate',
     title: 'Insert template…',
+    scope: 'editable note',
     run: ({ store }) => store().openPalette('templates')
   },
   {
@@ -496,15 +517,26 @@ export const builtinCommands: Command[] = [
     title: 'Open vault analytics',
     run: ({ store }) => store().toggleAnalytics()
   },
-  {
-    id: 'code.goToDefinition',
-    title: 'Go to definition',
-    run: async ({ store, view }) => {
+  ...CODE_COMMANDS.map(([id, title, run]): Command => ({
+    id,
+    title,
+    scope: 'code',
+    run: async ({ view }) => {
       const v = view()
-      if (!v) return
-      const found = await goToDefinition(v)
-      if (!found) store().showToast('No definition found for the symbol here', 'info')
+      if (v) await run(v)
     }
+  })),
+  { id: 'code.goBack', title: 'Go back', run: () => void goBack() },
+  {
+    id: 'git.toggleAnnotations',
+    title: 'Toggle file annotations (who changed each line)',
+    scope: 'code',
+    run: ({ store }) => store().toggleAnnotations()
+  },
+  {
+    id: 'git.fileHistory',
+    title: 'File history (commits)',
+    run: ({ store }) => store().setSidePanel('history')
   },
   {
     id: 'view.expandMedia',
@@ -520,6 +552,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'file.print',
     title: 'Print…',
+    scope: 'note or code',
     run: async ({ store, view }) => {
       const v = view()
       const active = store().activeId ? store().buffers[store().activeId!] : null
@@ -527,7 +560,7 @@ export const builtinCommands: Command[] = [
       try {
         await invoke('export:print', {
           title: stem(active.fileName),
-          markdown: v.state.doc.toString()
+          markdown: markdownForExport(active.kind, active.fileName, v.state.doc.toString())
         })
       } catch (err) {
         store().showToast(`Print failed: ${err instanceof Error ? err.message : err}`, 'error')
@@ -537,13 +570,17 @@ export const builtinCommands: Command[] = [
   {
     id: 'file.exportHtml',
     title: 'Export as HTML…',
+    scope: 'note or code',
     run: async ({ store, view }) => {
       const v = view()
       const active = store().activeId ? store().buffers[store().activeId!] : null
       if (!v || !active) return
       const title = stem(active.fileName)
       try {
-        await invoke('export:html', { title, markdown: v.state.doc.toString() })
+        await invoke('export:html', {
+          title,
+          markdown: markdownForExport(active.kind, active.fileName, v.state.doc.toString())
+        })
       } catch (err) {
         window.alert(`Export failed: ${err instanceof Error ? err.message : err}`)
       }
@@ -552,13 +589,17 @@ export const builtinCommands: Command[] = [
   {
     id: 'file.exportPdf',
     title: 'Export as PDF…',
+    scope: 'note or code',
     run: async ({ store, view }) => {
       const v = view()
       const active = store().activeId ? store().buffers[store().activeId!] : null
       if (!v || !active) return
       const title = stem(active.fileName)
       try {
-        await invoke('export:pdf', { title, markdown: v.state.doc.toString() })
+        await invoke('export:pdf', {
+          title,
+          markdown: markdownForExport(active.kind, active.fileName, v.state.doc.toString())
+        })
       } catch (err) {
         window.alert(`Export failed: ${err instanceof Error ? err.message : err}`)
       }
@@ -582,6 +623,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'block.moveUp',
     title: 'Move block up',
+    scope: 'editable note',
     run: ({ view }) => {
       const v = view()
       if (v) moveBlockUp(v)
@@ -590,6 +632,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'block.moveDown',
     title: 'Move block down',
+    scope: 'editable note',
     run: ({ view }) => {
       const v = view()
       if (v) moveBlockDown(v)
@@ -598,6 +641,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'format.table',
     title: 'Line up table columns',
+    scope: 'editable note',
     run: ({ view }) => {
       const editor = view()
       if (editor) formatTableAt(editor, editor.state.selection.main.head)
@@ -606,6 +650,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'format.unwrapParagraphs',
     title: 'Unwrap hard-wrapped paragraphs',
+    scope: 'editable note',
     run: ({ view }) => {
       const v = view()
       if (!v) return
@@ -621,6 +666,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'note.extractSelection',
     title: 'Extract selection to note',
+    scope: 'editable note',
     run: async ({ store, view }) => {
       const v = view()
       const root = store().rootPath
@@ -654,6 +700,7 @@ export const builtinCommands: Command[] = [
   {
     id: 'format.highlight',
     title: 'Highlight selection',
+    scope: 'editable note',
     run: ({ view }) => {
       const v = view()
       if (v) {

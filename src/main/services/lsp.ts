@@ -1,9 +1,11 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
-import { dirname } from 'node:path'
+import { access, readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { MessageDecoder, encodeMessage, type RpcMessage } from './lsp-protocol'
 import { allServers, languageIdForFile, serverForFile, type ServerSpec } from '@core/lsp-servers'
+import { parseLocations, type CodeLocation, type LocationKind } from '@core/code-locations'
 import type { DiagnosticsPayload, LspDiagnostic } from '@shared/types'
 
 const SEVERITY: Record<number, LspDiagnostic['severity']> = {
@@ -28,6 +30,11 @@ type SessionState = 'starting' | 'ready' | 'failed'
 const which = promisify(execFile)
 
 const REQUEST_TIMEOUT_MS = 5000
+/** Finding every use means loading the whole project, the first time it is asked. */
+const LOCATIONS_TIMEOUT_MS = 30_000
+const MAX_LOCATIONS = 2000
+/** A minified file is one line, and a list shows the start of it. */
+const MAX_LINE_LENGTH = 400
 /**
  * A server can answer with thousands of completions; past a screenful they
  * cost IPC and rendering time to deliver something nobody scrolls to.
@@ -44,6 +51,8 @@ class Session {
   /** Document versions, as the protocol requires them to increase per file. */
   readonly versions = new Map<string, number>()
   readonly open = new Set<string>()
+  /** What the server was last told each open file says. */
+  readonly texts = new Map<string, string>()
 
   constructor(
     readonly spec: ServerSpec,
@@ -65,6 +74,8 @@ class Session {
  */
 export class LspService {
   private readonly sessions = new Map<string, Session>()
+  /** Project folder by file folder and server, so it is looked for once. */
+  private readonly roots = new Map<string, string>()
 
   constructor(private readonly onDiagnostics: (payload: DiagnosticsPayload) => void) {}
 
@@ -86,6 +97,7 @@ export class LspService {
     const languageId = languageIdForFile(path) ?? 'plaintext'
     session.versions.set(path, 1)
     session.open.add(path)
+    session.texts.set(path, text)
     this.notify(session, 'textDocument/didOpen', {
       textDocument: { uri: uriOf(path), languageId, version: 1, text }
     })
@@ -97,6 +109,7 @@ export class LspService {
     if (!session || session.state !== 'ready' || !session.open.has(path)) return
     const version = (session.versions.get(path) ?? 1) + 1
     session.versions.set(path, version)
+    session.texts.set(path, text)
     this.notify(session, 'textDocument/didChange', {
       textDocument: { uri: uriOf(path), version },
       contentChanges: [{ text }]
@@ -107,6 +120,7 @@ export class LspService {
     const session = this.sessions.get(this.keyFor(path) ?? '')
     if (!session || !session.open.has(path)) return
     session.open.delete(path)
+    session.texts.delete(path)
     session.versions.delete(path)
     this.notify(session, 'textDocument/didClose', { textDocument: { uri: uriOf(path) } })
   }
@@ -125,17 +139,20 @@ export class LspService {
 
   private keyFor(path: string): string | null {
     const spec = serverForFile(path)
-    return spec ? `${spec.command}::${dirname(path)}` : null
+    if (!spec) return null
+    const own = dirname(path)
+    return `${spec.command}::${this.roots.get(own + spec.command) ?? own}`
   }
 
   private async sessionFor(path: string): Promise<Session | null> {
     const spec = serverForFile(path)
     if (!spec) return null
-    const key = `${spec.command}::${dirname(path)}`
+    const root = await this.rootFor(path, spec)
+    const key = `${spec.command}::${root}`
     const existing = this.sessions.get(key)
     if (existing) return existing
 
-    const session = new Session(spec, dirname(path))
+    const session = new Session(spec, root)
     this.sessions.set(key, session)
 
     if (!(await onPath(spec.command))) {
@@ -179,7 +196,11 @@ export class LspService {
       capabilities: {
         textDocument: {
           synchronization: { dynamicRegistration: false },
-          publishDiagnostics: { relatedInformation: false }
+          publishDiagnostics: { relatedInformation: false },
+          definition: { linkSupport: true },
+          typeDefinition: { linkSupport: true },
+          implementation: { linkSupport: true },
+          references: {}
         }
       }
     })
@@ -239,14 +260,19 @@ export class LspService {
    * rather than leaving a promise — and the pending entry is dropped, so a very
    * late reply cannot resolve something nobody is waiting for any more.
    */
-  private ask(session: Session, method: string, params: unknown): Promise<unknown> {
+  private ask(
+    session: Session,
+    method: string,
+    params: unknown,
+    timeout = REQUEST_TIMEOUT_MS
+  ): Promise<unknown> {
     if (!session.proc?.stdin.writable) return Promise.resolve(null)
     const id = session.nextId++
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         session.pending.delete(id)
         resolve(null)
-      }, REQUEST_TIMEOUT_MS)
+      }, timeout)
       session.pending.set(id, (result) => {
         clearTimeout(timer)
         resolve(result)
@@ -296,19 +322,95 @@ export class LspService {
     })
   }
 
-  /** Where a symbol is defined, if the server knows. */
-  async definition(
+  /** Where a symbol is defined, implemented or used, as far as the server knows. */
+  async locations(
+    kind: LocationKind,
     path: string,
     line: number,
     character: number
-  ): Promise<{ path: string; line: number; character: number } | null> {
+  ): Promise<CodeLocation[]> {
     const session = this.sessions.get(this.keyFor(path) ?? '')
-    if (!session || session.state !== 'ready') return null
-    const result = await this.ask(session, 'textDocument/definition', {
-      textDocument: { uri: uriOf(path) },
-      position: { line, character }
-    })
-    return firstLocation(result)
+    if (!session || session.state !== 'ready') return []
+    const at = { textDocument: { uri: uriOf(path) }, position: { line, character } }
+    const result =
+      kind === 'sourceDefinition'
+        ? // Not in the protocol. The TypeScript server has it as a command, for
+          // going to the code behind a `.d.ts`; the others have no such thing.
+          await this.ask(
+            session,
+            'workspace/executeCommand',
+            {
+              command: '_typescript.goToSourceDefinition',
+              arguments: [at.textDocument.uri, at.position]
+            },
+            LOCATIONS_TIMEOUT_MS
+          )
+        : await this.ask(
+            session,
+            `textDocument/${kind}`,
+            kind === 'references' ? { ...at, context: { includeDeclaration: true } } : at,
+            LOCATIONS_TIMEOUT_MS
+          )
+    const found = parseLocations(result).slice(0, MAX_LOCATIONS)
+    // No source to be had, as for anything built into Node. The declaration is
+    // the next best place, and the one VS Code goes to.
+    if (kind === 'sourceDefinition' && found.length === 0) {
+      return this.locations('definition', path, line, character)
+    }
+
+    // The line each one is on, from what the server was last told when the file
+    // is open, and from disk when it is not. Each file is read once.
+    const files = new Map<string, Promise<string[]>>()
+    const linesOf = (file: string): Promise<string[]> => {
+      let lines = files.get(file)
+      if (!lines) {
+        const known = session.texts.get(file)
+        lines = (
+          known !== undefined ? Promise.resolve(known) : readFile(file, 'utf-8').catch(() => '')
+        ).then((text) => text.split(/\r?\n/))
+        files.set(file, lines)
+      }
+      return lines
+    }
+    return Promise.all(
+      found.map(async ({ uri, ...place }) => {
+        const file = pathOf(uri)
+        const text = (await linesOf(file))[place.line] ?? ''
+        return { path: file, ...place, text: text.slice(0, MAX_LINE_LENGTH) }
+      })
+    )
+  }
+
+  /**
+   * The project a file belongs to: the nearest folder above it with one of the
+   * language's own project files in it, and its own folder when there is none.
+   *
+   * It used to be the file's folder always. That started a server for every
+   * folder, each knowing one corner of the project, so asking where something
+   * is used found only the uses nearby.
+   */
+  private async rootFor(path: string, spec: ServerSpec): Promise<string> {
+    const own = dirname(path)
+    const known = this.roots.get(own + spec.command)
+    if (known) return known
+    let root = own
+    for (let dir = own; ; dir = dirname(dir)) {
+      const marked = await Promise.all(
+        spec.rootMarkers.map((name) =>
+          access(join(dir, name)).then(
+            () => true,
+            () => false
+          )
+        )
+      )
+      if (marked.includes(true)) {
+        root = dir
+        break
+      }
+      if (dirname(dir) === dir) break
+    }
+    this.roots.set(own + spec.command, root)
+    return root
   }
 }
 
@@ -341,30 +443,9 @@ function hoverText(contents: unknown): string | null {
   const text = Array.isArray(contents)
     ? contents.map(one).filter(Boolean).join('\n\n')
     : one(contents)
-  return text.trim() ? text.trim() : null
-}
-
-/**
- * The first location from a definition response, which may be a single
- * Location, an array of them, or LocationLink objects with a different shape.
- */
-function firstLocation(result: unknown): { path: string; line: number; character: number } | null {
-  const candidate = Array.isArray(result) ? result[0] : result
-  if (!candidate || typeof candidate !== 'object') return null
-  const link = candidate as {
-    uri?: string
-    range?: { start?: { line?: number; character?: number } }
-    targetUri?: string
-    targetSelectionRange?: { start?: { line?: number; character?: number } }
-  }
-  const uri = link.uri ?? link.targetUri
-  const start = (link.range ?? link.targetSelectionRange)?.start
-  if (!uri || !start) return null
-  return {
-    path: pathOf(uri),
-    line: start.line ?? 0,
-    character: start.character ?? 0
-  }
+  // Shown as plain text, where the fence round a signature is only noise.
+  const plain = text.replace(/^```.*\n?/gm, '').trim()
+  return plain || null
 }
 
 function uriOf(path: string): string {

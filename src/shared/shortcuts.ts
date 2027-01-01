@@ -45,7 +45,14 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, string>> = {
   'view.zoomReset': 'CmdOrCtrl+0',
   'view.pageZoomIn': 'CmdOrCtrl+Shift+Plus',
   'view.pageZoomOut': 'CmdOrCtrl+Shift+-',
-  'view.pageZoomReset': 'CmdOrCtrl+Shift+0'
+  'view.pageZoomReset': 'CmdOrCtrl+Shift+0',
+  // The editor answers these itself, in code files, so the menu has none of them.
+  'code.goToDefinition': 'F12',
+  'code.goToImplementation': 'CmdOrCtrl+F12',
+  'code.peekDefinition': 'Alt+F12',
+  'code.peekReferences': 'Shift+F12',
+  'code.findReferences': 'Shift+Alt+F12',
+  'code.goBack': 'Ctrl+Alt+-'
 }
 
 /** The accelerator for a command: the user's own, or the one it ships with. */

@@ -14,6 +14,8 @@ import {
 import { EMPTY_DIFF, parseUnifiedDiff, type FileDiff } from '@core/unified-diff'
 import { parseGitLog, type Commit } from '@core/git-graph'
 import { EMPTY_COMMIT_DETAIL, parseCommitDetail, type CommitDetail } from '@core/commit-detail'
+import { parseBlame, type BlameLine } from '@core/git-blame'
+import { FILE_HISTORY_FORMAT, parseFileHistory, type FileCommit } from '@core/git-file-history'
 
 const run = promisify(execFile)
 
@@ -59,11 +61,16 @@ export class GitService {
    * started another read. The flag only drops the refresh git does on the
    * side; a stage or a commit takes the lock it needs regardless.
    */
-  private async git(cwd: string, args: string[]): Promise<string> {
+  private async git(
+    cwd: string,
+    args: string[],
+    limits: { timeout?: number; maxBuffer?: number } = {}
+  ): Promise<string> {
     const { stdout } = await run('git', ['--no-pager', '--no-optional-locks', ...args], {
       cwd,
       timeout: TIMEOUT_MS,
-      maxBuffer: MAX_OUTPUT
+      maxBuffer: MAX_OUTPUT,
+      ...limits
     })
     return stdout
   }
@@ -515,6 +522,43 @@ export class GitService {
         filePath
       ])
       return parseDiffHunks(stdout)
+    } catch {
+      return []
+    }
+  }
+
+  /** Who last changed each line of the file as it is on disk. */
+  async blame(filePath: string): Promise<BlameLine[]> {
+    try {
+      return parseBlame(
+        await this.git(
+          dirname(filePath),
+          ['blame', '--porcelain', '--', filePath],
+          // A few hundred bytes for every commit, on top of the whole file.
+          { timeout: 15_000, maxBuffer: 32 * 1024 * 1024 }
+        )
+      )
+    } catch {
+      return []
+    }
+  }
+
+  async fileHistory(filePath: string, limit: number): Promise<FileCommit[]> {
+    try {
+      return parseFileHistory(
+        await this.git(dirname(filePath), [
+          // Or a path with an accent in it comes back in quotes and octal.
+          '-c',
+          'core.quotepath=off',
+          'log',
+          '--follow',
+          '--name-only',
+          `--max-count=${limit}`,
+          `--pretty=format:${FILE_HISTORY_FORMAT}`,
+          '--',
+          filePath
+        ])
+      )
     } catch {
       return []
     }

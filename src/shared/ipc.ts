@@ -1,3 +1,6 @@
+import type { CodeLocation, LocationKind } from '@core/code-locations'
+import type { BlameLine } from '@core/git-blame'
+import type { FileCommit } from '@core/git-file-history'
 import type {
   BacklinkHit,
   DiagnosticsPayload,
@@ -104,6 +107,10 @@ export interface IpcInvokeContract {
   'terminal:busy': { req: { id: string }; res: boolean | null }
   /** Recent commits across all branches, newest first, for the graph. */
   'git:log': { req: { rootPath: string; limit: number }; res: Commit[] }
+  /** Who last changed each line of a file, in order. Empty outside git. */
+  'git:blame': { req: { path: string }; res: BlameLine[] }
+  /** The commits that changed one file, newest first, through renames. */
+  'git:fileHistory': { req: { path: string; limit: number }; res: FileCommit[] }
   /** Absolute path for a repo-relative one, so the editor can open it. */
   'git:absolutePath': { req: { rootPath: string; path: string }; res: string }
   /**
@@ -150,10 +157,10 @@ export interface IpcInvokeContract {
     req: { path: string; line: number; character: number }
     res: { label: string; detail?: string; kind?: number }[]
   }
-  /** Where a symbol is defined; null when the server cannot say. */
-  'lsp:definition': {
-    req: { path: string; line: number; character: number }
-    res: { path: string; line: number; character: number } | null
+  /** Where a symbol is defined, implemented or used; empty when not known. */
+  'lsp:locations': {
+    req: { path: string; line: number; character: number; kind: LocationKind }
+    res: CodeLocation[]
   }
   'fs:writeFile': {
     req: { path: string; content: string; expectedMtimeMs: number | null }

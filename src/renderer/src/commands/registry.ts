@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view'
+import { commandFits, whyNot, type CommandScope, type OpenDocument } from '@core/command-scope'
 import type { AppState } from '@/state/store'
 
 export interface CommandContext {
@@ -10,7 +11,15 @@ export interface Command {
   id: string
   /** Human label — used by menus today, the command palette tomorrow. */
   title: string
+  /** The documents it works in. Left out, it works anywhere. */
+  scope?: CommandScope
   run(ctx: CommandContext): void | Promise<void>
+}
+
+function openDocument({ store, view }: CommandContext): OpenDocument | null {
+  const { activeId, buffers } = store()
+  const buffer = activeId ? buffers[activeId] : undefined
+  return buffer ? { kind: buffer.kind, readOnly: view()?.state.readOnly ?? false } : null
 }
 
 /**
@@ -35,7 +44,17 @@ export function createCommandRegistry(ctx: CommandContext) {
         console.warn(`Unknown command: ${id}`)
         return
       }
+      const open = openDocument(ctx)
+      if (!commandFits(command.scope, open)) {
+        ctx.store().showToast(whyNot(command.title, command.scope!, open), 'info')
+        return
+      }
       void command.run(ctx)
+    },
+    /** The commands that would do something to what is in front. */
+    available(): Command[] {
+      const open = openDocument(ctx)
+      return [...commands.values()].filter((command) => commandFits(command.scope, open))
     },
     getAll(): Command[] {
       return [...commands.values()]

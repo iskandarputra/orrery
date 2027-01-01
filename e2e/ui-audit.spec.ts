@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
@@ -10,6 +10,8 @@ import { makePng } from '../src/main/services/__fixtures__/make-png'
 let app: ElectronApplication
 let page: Page
 let vault: string
+let binDir: string
+const originalPath = process.env['PATH']
 
 /**
  * Contrast and target size, measured on the running app.
@@ -92,6 +94,16 @@ async function animationsSettled(): Promise<void> {
   )
 }
 
+/** A source file with the cursor on a name, for what can be asked about one. */
+async function openLexer(): Promise<void> {
+  await page.locator('.tree-row--file', { hasText: 'lexer.ts' }).click()
+  await expect(page.locator('.cm-line', { hasText: 'function parse' })).toBeVisible({
+    timeout: 15_000
+  })
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('Control+Home')
+}
+
 async function showFiles(): Promise<void> {
   if (!(await page.locator('.sidebar__filter-input').isVisible())) {
     await runCommand('view.toggleFiles')
@@ -101,6 +113,14 @@ async function showFiles(): Promise<void> {
 
 test.beforeAll(async () => {
   vault = mkdtempSync(join(tmpdir(), 'orrery-ui-audit-'))
+  // A language server that answers the same way every time, for the peek and the
+  // list of references.
+  binDir = mkdtempSync(join(tmpdir(), 'orrery-ui-audit-bin-'))
+  const shim = join(binDir, 'typescript-language-server')
+  const stub = resolve('e2e/fixtures/stub-language-server.mjs')
+  writeFileSync(shim, `#!/bin/sh\nexec node ${JSON.stringify(stub)} "$@"\n`)
+  chmodSync(shim, 0o755)
+  process.env['PATH'] = `${binDir}:${originalPath ?? ''}`
   mkdirSync(join(vault, 'Folder'), { recursive: true })
   // Every construct that dresses its own text: a wikilink's colour comes from
   // the link rule but its inner span comes from the highlighter, and only one
@@ -273,7 +293,9 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await app.close()
+  process.env['PATH'] = originalPath
   rmSync(vault, { recursive: true, force: true })
+  rmSync(binDir, { recursive: true, force: true })
 })
 
 /**
@@ -1325,6 +1347,85 @@ const SURFACES: Surface[] = [
     close: async () => {
       // The tab goes, as the backlinks surface does it: every tab left open
       // narrows the ones beside it for every surface after this one.
+      await page.getByRole('button', { name: 'Close lexer.ts' }).click()
+      await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
+    }
+  },
+  {
+    name: 'peek',
+    root: '.cm-or-peek',
+    open: async () => {
+      await openLexer()
+      // Again until it is there: the language server starts with the file, and
+      // has nothing to say until it is ready.
+      await expect(async () => {
+        await page.keyboard.press('Shift+F12')
+        await expect(page.locator('.cm-or-peek__line--target').first()).toBeVisible({
+          timeout: 1000
+        })
+      }).toPass({ timeout: 20_000 })
+    },
+    close: async () => {
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Close lexer.ts' }).click()
+      await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
+    }
+  },
+  {
+    name: 'references',
+    root: '.rpanel',
+    open: async () => {
+      await openLexer()
+      // Again until it is there: the language server starts with the file, and
+      // has nothing to say until it is ready.
+      await expect(async () => {
+        await page.keyboard.press('Shift+Alt+F12')
+        await expect(page.locator('.references .result-snippet').first()).toBeVisible({
+          timeout: 1000
+        })
+      }).toPass({ timeout: 20_000 })
+    },
+    close: async () => {
+      await page.locator('.rpanel button[aria-label^="Close"]').first().click()
+      await page.getByRole('button', { name: 'Close lexer.ts' }).click()
+      await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
+    }
+  },
+  {
+    name: 'file history',
+    root: '.rpanel',
+    open: async () => {
+      await openLexer()
+      // Again until it is there: the language server starts with the file, and
+      // has nothing to say until it is ready.
+      await expect(async () => {
+        await runCommand('git.fileHistory')
+        await expect(page.locator('.file-history__commit').first()).toBeVisible({ timeout: 1000 })
+      }).toPass({ timeout: 20_000 })
+    },
+    close: async () => {
+      await page.locator('.rpanel button[aria-label^="Close"]').first().click()
+      await page.getByRole('button', { name: 'Close lexer.ts' }).click()
+      await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
+    }
+  },
+  {
+    name: 'file annotations',
+    root: '.cm-or-annotations',
+    open: async () => {
+      await openLexer()
+      await runCommand('git.toggleAnnotations')
+      // Again until it is there: the language server starts with the file, and
+      // has nothing to say until it is ready.
+      await expect(async () => {
+        await page.locator('.cm-content').press('Escape')
+        await expect(page.locator('.cm-or-annotation--commit').first()).toBeVisible({
+          timeout: 1000
+        })
+      }).toPass({ timeout: 20_000 })
+    },
+    close: async () => {
+      await runCommand('git.toggleAnnotations')
       await page.getByRole('button', { name: 'Close lexer.ts' }).click()
       await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
     }

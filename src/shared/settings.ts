@@ -22,7 +22,9 @@ export const sidePanelSchema = z.enum([
   'ai',
   'stats',
   'analysis',
+  'references',
   'tags',
+  'history',
   'mcp'
 ])
 

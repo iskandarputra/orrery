@@ -230,7 +230,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
 
     if (activeTab === 'all' || activeTab === 'commands') {
       const registry = getRegistry()
-      const offered = commandsToOffer(registry?.getAll() ?? [], settings.recentCommands, query)
+      const offered = commandsToOffer(registry?.available() ?? [], settings.recentCommands, query)
       for (const c of offered) {
         const keys = shortcutFor(c.id, settings.keybindings)
         list.push({

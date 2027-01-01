@@ -30,6 +30,8 @@ export function HeaderBar(): React.JSX.Element | null {
   const setHtmlReading = useStore((s) => s.setHtmlReading)
   const zenMode = useStore((s) => s.zenMode)
   const toggleZenMode = useStore((s) => s.toggleZenMode)
+  const annotationsOn = useStore((st) => st.annotationsOn)
+  const toggleAnnotations = useStore((st) => st.toggleAnnotations)
   const showToast = useStore((s) => s.showToast)
 
   if (!activeId || !buffer) return null
@@ -119,6 +121,22 @@ export function HeaderBar(): React.JSX.Element | null {
           },
           { label: 'Export as PDF…', icon: 'download', onSelect: () => void exportAs('pdf') },
           { label: 'Copy as markdown', icon: 'copy', onSelect: () => void handleCopyMarkdown() },
+          { separator: true }
+        ] satisfies MenuItem[])
+      : []),
+    ...(buffer.filePath && (isProse || buffer.kind === 'code')
+      ? ([
+          ...(buffer.kind === 'code'
+            ? [
+                {
+                  label: 'File annotations',
+                  icon: 'pencil' as const,
+                  checked: annotationsOn,
+                  onSelect: toggleAnnotations
+                }
+              ]
+            : []),
+          command('File history', 'git-branch', 'git.fileHistory'),
           { separator: true }
         ] satisfies MenuItem[])
       : []),

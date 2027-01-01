@@ -39,7 +39,9 @@ import { minimap } from './minimap'
 import { minimapMode, rulerWidth } from '@core/minimap-mode'
 import { tableAutoFormat } from './table-format'
 import { changeDocument } from './lsp-session'
-import { goToDefinition } from './lsp-definition'
+import { annotations } from './annotations'
+import { findAllReferences, goBack, goTo, peek } from './code-navigation'
+import { peekView } from './peek'
 import { lspHover } from './lsp-hover'
 import { lspCompletion } from './lsp-completion'
 import { docPathFacet } from './doc-context'
@@ -78,6 +80,7 @@ function codeExtensions(settings: Settings): Extension {
     // prose one, which defaults on, so every code file wrapped and the column
     // alignment that indentation and indent guides depend on was lost.
     e.wordWrapCode ? EditorView.lineWrapping : [],
+    annotations(),
     lineNumbers(),
     highlightActiveLineGutter(),
     gitGutter(),
@@ -99,15 +102,51 @@ function codeExtensions(settings: Settings): Extension {
     keymap.of([
       {
         key: 'F12',
-        mac: 'F12',
         run: (view) => {
-          void goToDefinition(view)
-          // Claimed unconditionally: the answer arrives asynchronously, and
-          // letting the key fall through would act on it twice.
+          void goTo(view, 'definition')
+          // Claimed unconditionally, here and below: the answer arrives
+          // asynchronously, and letting the key fall through would act on it
+          // twice.
+          return true
+        }
+      },
+      {
+        key: 'Mod-F12',
+        run: (view) => {
+          void goTo(view, 'implementation')
+          return true
+        }
+      },
+      {
+        key: 'Alt-F12',
+        run: (view) => {
+          void peek(view, 'definition')
+          return true
+        }
+      },
+      {
+        key: 'Shift-F12',
+        run: (view) => {
+          void peek(view, 'references')
+          return true
+        }
+      },
+      {
+        key: 'Shift-Alt-F12',
+        run: (view) => {
+          void findAllReferences(view)
+          return true
+        }
+      },
+      {
+        key: 'Ctrl-Alt--',
+        run: () => {
+          void goBack()
           return true
         }
       }
     ]),
+    peekView(),
     highlightActiveLine(),
     foldGutter(),
     bracketMatching(),

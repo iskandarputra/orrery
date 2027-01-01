@@ -14,6 +14,23 @@ export interface EditorMenuActions {
   insertLink(): void
   searchVault(query: string): void
   correctSpelling(word: string): void
+  /** Run a command by id. */
+  command(id: string): void
+}
+
+/**
+ * What was clicked on. A `field` is any other place text can be: the search
+ * box, a commit message, the terminal. Nothing about the document applies there.
+ */
+export type MenuPlace = { kind: 'note' } | { kind: 'field' } | CodeContext
+
+export interface CodeContext {
+  kind: 'code'
+  /** Whether the language's server can tell a declaration from its source. */
+  sourceDefinition: boolean
+  annotationsOn: boolean
+  /** The keys for a command, as printed on a keyboard. */
+  keys(id: string): string | undefined
 }
 
 /**
@@ -26,7 +43,8 @@ export interface EditorMenuActions {
  */
 export function buildEditorMenu(
   request: EditorContextRequest,
-  actions: EditorMenuActions
+  actions: EditorMenuActions,
+  place: MenuPlace
 ): MenuItem[] {
   const items: MenuItem[] = []
   const selection = request.selectionText.trim()
@@ -42,14 +60,46 @@ export function buildEditorMenu(
     items.push({ separator: true })
   }
 
+  const code = place.kind === 'code' ? place : null
+  if (code) {
+    const command = (label: string, id: string): MenuItem => {
+      const hint = code.keys(id)
+      return { label, ...(hint ? { hint } : {}), onSelect: () => actions.command(id) }
+    }
+    items.push(
+      command('Go to definition', 'code.goToDefinition'),
+      command('Go to type definition', 'code.goToTypeDefinition'),
+      ...(code.sourceDefinition
+        ? [command('Go to source definition', 'code.goToSourceDefinition')]
+        : []),
+      command('Go to implementations', 'code.goToImplementation'),
+      { separator: true },
+      command('Peek definition', 'code.peekDefinition'),
+      command('Peek references', 'code.peekReferences'),
+      command('Find all references', 'code.findReferences'),
+      { separator: true },
+      {
+        label: 'File annotations',
+        checked: code.annotationsOn,
+        onSelect: () => actions.command('git.toggleAnnotations')
+      },
+      command('File history', 'git.fileHistory'),
+      { separator: true }
+    )
+  }
+
   items.push(
     { label: 'Cut', icon: 'trash', disabled: !selection, onSelect: actions.cut },
     { label: 'Copy', icon: 'copy', disabled: !selection, onSelect: actions.copy }
   )
   if (request.isEditable) items.push({ label: 'Paste', icon: 'download', onSelect: actions.paste })
-  items.push({ label: 'Select all', onSelect: actions.selectAll })
+  if (request.isEditable || place.kind !== 'field') {
+    items.push({ label: 'Select all', onSelect: actions.selectAll })
+  }
 
-  if (selection && request.isEditable) {
+  // Markdown, so for notes only. In a source file it is damage, and from a
+  // search box it was done to the note behind it.
+  if (selection && request.isEditable && place.kind === 'note') {
     items.push(
       { separator: true },
       { label: 'Bold', icon: 'bold', onSelect: () => actions.format('**') },
