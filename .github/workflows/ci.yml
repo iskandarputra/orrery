@@ -92,6 +92,8 @@ jobs:
       # xvfb provides one. Calling Playwright directly failed before the first
       # test executed.
       - name: e2e with the sidecar off
+        env:
+          ORRERY_RUST_SEARCH: '0'
         run: npm run e2e:run -- --reporter=line
       # Run the whole suite again against the Rust path. Search is the only
       # behaviour that changes, but the point is that nothing else does.

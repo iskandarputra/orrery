@@ -4,7 +4,7 @@ import { fingerprintVault, type FileStamp } from '@core/fingerprint'
 import { importsFamily } from '@core/code-links'
 import { matchesAnyGlob, parsePatternList } from '@core/glob'
 import { resolve } from '@core/link-resolution'
-import { buildSearchMatcher, type SearchOptions } from '@core/search-query'
+import { buildSearchMatcher, sameInRust, type SearchOptions } from '@core/search-query'
 import type { BacklinkHit, GraphAnalysis, GraphEdge } from '@shared/types'
 import { buildAnalysis, type GraphBuilder } from './graph-build'
 import type { SidecarClient } from './sidecar'
@@ -255,9 +255,12 @@ export class LinkScanner {
     // PDFs are searched here whichever path finds the text files: the sidecar
     // walks a folder reading files as text, and to it a PDF is a binary it
     // skips — which is exactly the blind spot this is closing.
-    const inPdfs = await this.searchPdfs(rootPath, matcher, options)
-
-    const offloaded = await this.searchViaSidecar(rootPath, query, options)
+    //
+    // Both at once: each walks the vault, and neither needs the other's answer.
+    const [inPdfs, offloaded] = await Promise.all([
+      this.searchPdfs(rootPath, matcher, options),
+      this.searchViaSidecar(rootPath, query, options)
+    ])
     // The sidecar reads files as text too, so its PDF hits are the same
     // nonsense and are dropped for the real ones.
     if (offloaded) {
@@ -398,6 +401,7 @@ export class LinkScanner {
     options: SearchOptions & { include: string; exclude: string }
   ): Promise<BacklinkHit[] | null> {
     if (!this.sidecar?.available) return null
+    if (options.regex && !sameInRust(query)) return null
     const result = await this.sidecar.call('search', {
       root_path: rootPath,
       query,

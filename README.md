@@ -430,15 +430,15 @@ and never takes your focus. Set `ORRERY_HEADED=1` when watching it is the point.
 Vault-wide search has a second implementation in Rust, in `native/`, spoken to
 over the same framed JSON-RPC the app uses for language servers. On a 3,000-note
 vault it answers in about 34 ms against roughly 543 ms for the TypeScript path.
-The packaged builds include it, and `ORRERY_RUST_SEARCH=1` switches it on.
+The packaged builds include it and use it.
 
-It is optional and off by default. Missing toolchain, missing binary, or a crash mid-query: the
-TypeScript search runs and nothing else changes. A differential test holds the
+It is an optimisation and never a requirement. Missing toolchain, missing binary, a crash mid-query,
+or a regex only JavaScript can run: the TypeScript search runs and nothing else changes. A differential test holds the
 two implementations to each other, so they cannot drift apart unnoticed.
 
 ```bash
 ./orrery.sh native                 # build it
-ORRERY_RUST_SEARCH=1 npm run dev   # use it
+ORRERY_RUST_SEARCH=0 npm run dev   # run without it
 ```
 
 ## Extending it

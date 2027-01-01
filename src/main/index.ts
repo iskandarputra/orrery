@@ -112,12 +112,11 @@ if (!gotLock) {
   })
 
   const fs = new FileSystemService()
-  // Opt-in while the Rust sidecar is being evaluated: an env var rather than a
-  // setting, so it needs no schema change and flows into the Playwright launches
-  // that already pass `process.env` through. Off by default; when off, or when
-  // the binary is absent, LinkScanner runs its TypeScript search exactly as before.
+  // On unless told otherwise, and never required: with no binary, or for a
+  // pattern it cannot run, LinkScanner does the search in TypeScript. The switch
+  // is an env var so that CI can run the whole suite down each path.
   const sidecar =
-    process.env['ORRERY_RUST_SEARCH'] === '1' ? new SidecarClient(sidecarPath()) : null
+    process.env['ORRERY_RUST_SEARCH'] === '0' ? null : new SidecarClient(sidecarPath())
   // What PDFs say, so search can look inside them. Cached under userData: a
   // paper is parsed once and not on every search over the vault it lives in.
   const pdfText = new PdfTextService(join(app.getPath('userData'), 'pdf-text'))

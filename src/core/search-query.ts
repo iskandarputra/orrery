@@ -34,6 +34,19 @@ export function searchPattern(query: string, options: SearchOptions): string {
 }
 
 /**
+ * Whether a typed regex means the same to JavaScript and to Rust.
+ *
+ * The sidecar refuses a pattern it cannot compile, which covers lookahead. This
+ * is for the ones it compiles and reads differently: `\w`, `\d`, `\s` and `\b`
+ * are wider there, inline flags exist there, and `[a&&b]` is an intersection
+ * rather than three characters. Those run here, where the results are the ones
+ * the app has always given. Literal text and plain patterns are the same in both.
+ */
+export function sameInRust(pattern: string): boolean {
+  return !/\\[a-zA-Z0-9]|\(\?|\[[^\]]*(\[|&&|--|~~)/.test(pattern)
+}
+
+/**
  * The matcher, or null when the query cannot compile.
  *
  * An invalid regex is a half-typed one — `[` on the way to `[a-z]` — so it

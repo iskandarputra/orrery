@@ -56,7 +56,11 @@ fn main() {
         let response = match request.method.as_str() {
             "ping" => json!({ "id": request.id, "result": "pong" }),
             "search" => match serde_json::from_value::<search::SearchRequest>(request.params) {
-                Ok(params) => json!({ "id": request.id, "result": search::search(&params) }),
+                Ok(params) => match search::search(&params) {
+                    Ok(hits) => json!({ "id": request.id, "result": hits }),
+                    // Not worth a line on stderr: a half-typed regex lands here.
+                    Err(_) => json!({ "id": request.id, "error": "unsupported pattern" }),
+                },
                 Err(err) => {
                     eprintln!("orrery-sidecar: bad search params: {err}");
                     json!({ "id": request.id, "error": "bad params" })
