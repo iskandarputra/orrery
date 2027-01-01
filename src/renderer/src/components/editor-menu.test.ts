@@ -107,6 +107,7 @@ describe('buildEditorMenu', () => {
 
   const code = {
     kind: 'code' as const,
+    lookUp: true,
     sourceDefinition: true,
     annotationsOn: false,
     keys: () => undefined
@@ -126,6 +127,12 @@ describe('buildEditorMenu', () => {
     expect(labels(buildEditorMenu(base, actions(), without))).not.toContain(
       'Go to source definition'
     )
+  })
+
+  it('leaves out questions no server answers, and keeps the history of the file', () => {
+    const text = labels(buildEditorMenu(base, actions(), { ...code, lookUp: false }))
+    expect(text).not.toContain('Go to definition')
+    expect(text).toContain('File annotations')
   })
 
   it('does not offer to make code bold', () => {

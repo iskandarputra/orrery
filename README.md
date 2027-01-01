@@ -251,13 +251,14 @@ file, so an edit three thousand lines down is visible from the top. The
 **Minimap** button in the status bar collapses the minimap to that ruler for the
 file in front of you, and gives the text back the width.
 
-**Language servers** are used where you already have them installed: hover
+**Language servers** come with it for TypeScript, JavaScript, Python, JSON, CSS,
+HTML, YAML and shell, and Rust, Go and C use the one from their toolchain: hover
 types, completion, diagnostics in the gutter, and every question you can ask
 about a name. Right-click one for its definition (`F12`), type, source or
 implementations. Peek at it in place (`Alt+F12`, or `Shift+F12` for its uses),
 or list every reference in the side panel (`Shift+Alt+F12`). `Ctrl+Alt+-` goes
-back. Orrery bundles no server, and a language without one still gets
-highlighting and folding.
+back. One you have installed yourself is used first, and a language without any
+still gets highlighting and folding.
 
 **Who changed this, and when.** File annotations put the author and age of each
 line beside it, and clicking one opens that commit's diff. File history lists

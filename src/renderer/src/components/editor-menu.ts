@@ -26,6 +26,8 @@ export type MenuPlace = { kind: 'note' } | { kind: 'field' } | CodeContext
 
 export interface CodeContext {
   kind: 'code'
+  /** Whether anything can be asked about a name in this language. */
+  lookUp: boolean
   /** Whether the language's server can tell a declaration from its source. */
   sourceDefinition: boolean
   annotationsOn: boolean
@@ -67,17 +69,21 @@ export function buildEditorMenu(
       return { label, ...(hint ? { hint } : {}), onSelect: () => actions.command(id) }
     }
     items.push(
-      command('Go to definition', 'code.goToDefinition'),
-      command('Go to type definition', 'code.goToTypeDefinition'),
-      ...(code.sourceDefinition
-        ? [command('Go to source definition', 'code.goToSourceDefinition')]
+      ...(code.lookUp
+        ? ([
+            command('Go to definition', 'code.goToDefinition'),
+            command('Go to type definition', 'code.goToTypeDefinition'),
+            ...(code.sourceDefinition
+              ? [command('Go to source definition', 'code.goToSourceDefinition')]
+              : []),
+            command('Go to implementations', 'code.goToImplementation'),
+            { separator: true },
+            command('Peek definition', 'code.peekDefinition'),
+            command('Peek references', 'code.peekReferences'),
+            command('Find all references', 'code.findReferences'),
+            { separator: true }
+          ] satisfies MenuItem[])
         : []),
-      command('Go to implementations', 'code.goToImplementation'),
-      { separator: true },
-      command('Peek definition', 'code.peekDefinition'),
-      command('Peek references', 'code.peekReferences'),
-      command('Find all references', 'code.findReferences'),
-      { separator: true },
       {
         label: 'File annotations',
         checked: code.annotationsOn,

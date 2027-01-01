@@ -57,9 +57,11 @@ export function menuPlaceAt(target: Element | null): MenuPlace {
   if (kind !== 'code') return { kind: 'field' }
 
   const path = view.state.facet(docPathFacet)
+  const server = path ? serverForFile(path) : null
   return {
     kind: 'code',
-    sourceDefinition: !!path && serverForFile(path)?.languageId === 'typescript',
+    lookUp: server !== null,
+    sourceDefinition: server?.id === 'typescript',
     annotationsOn,
     keys: (id) => {
       const keys = shortcutFor(id, settings.keybindings)

@@ -17,6 +17,7 @@ cd "$(dirname "$0")"
 # which a non-interactive shell never sources. Look there before deciding Rust
 # is absent.
 [[ -d "$HOME/.cargo/bin" ]] && export PATH="$HOME/.cargo/bin:$PATH"
+[[ -d "$HOME/go/bin" ]] && export PATH="$HOME/go/bin:$PATH"
 
 if [[ -t 1 ]]; then
   BOLD=$'\e[1m'; DIM=$'\e[2m'; RED=$'\e[31m'; GREEN=$'\e[32m'; YELLOW=$'\e[33m'; RESET=$'\e[0m'
@@ -79,6 +80,20 @@ cmd_doctor() {
     warn "no display and no xvfb-run — './orrery.sh e2e' cannot run"
   fi
 
+  step "language servers"
+  if [[ -d node_modules/typescript-language-server ]]; then
+    ok "included  TypeScript, Python, JSON, CSS, HTML, YAML, shell"
+  else
+    warn "included servers missing — run setup"
+  fi
+  # Run, not only found: rustup leaves a stand-in for a component it has not got.
+  if rust-analyzer --version >/dev/null 2>&1; then ok "Rust      rust-analyzer"
+  else warn "Rust      rustup component add rust-analyzer"; fi
+  if have gopls; then ok "Go        gopls"
+  else warn "Go        needs Go, then: go install golang.org/x/tools/gopls@latest"; fi
+  if have clangd; then ok "C, C++    clangd"
+  else warn "C, C++    sudo apt install clangd"; fi
+
   step "workspace"
   [[ -d node_modules ]] && ok "node_modules installed" || warn "node_modules missing — run setup"
   if [[ -x native/target/release/orrery-sidecar ]]; then
@@ -120,6 +135,17 @@ cmd_setup() {
     export PATH="$HOME/.cargo/bin:$PATH"
     ok "installed — open a new shell, or run: . \"\$HOME/.cargo/env\""
   fi
+
+  # The servers for web languages, Python, YAML and shell are npm packages, so
+  # they arrived above. These two come from their own toolchains.
+  step "language servers"
+  if have rustup && ! rust-analyzer --version >/dev/null 2>&1; then
+    rustup component add rust-analyzer || warn "rust-analyzer could not be added"
+  fi
+  if have go && ! have gopls; then
+    go install golang.org/x/tools/gopls@latest || warn "gopls could not be installed"
+  fi
+  ok "ready"
 
   step "done"
   cmd_doctor
@@ -197,7 +223,7 @@ usage() {
   cat <<USAGE
 ${BOLD}orrery.sh${RESET} — project tasks
 
-  ${BOLD}setup${RESET}      install system packages, node modules and the Rust toolchain
+  ${BOLD}setup${RESET}      install system packages, node modules, Rust and language servers
   ${BOLD}doctor${RESET}     report what is present and what is missing
   ${BOLD}dev${RESET}        run the app in development
   ${BOLD}build${RESET}      build the app into out/

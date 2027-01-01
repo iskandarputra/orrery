@@ -190,7 +190,7 @@ test('a file no server reads says so, rather than finding nothing', async () => 
   await open('plain.txt')
   await page.locator('.cm-content').click()
   await page.keyboard.press('F12')
-  await expect(page.locator('.toast').last()).toContainText('no language server')
+  await expect(page.locator('.toast').last()).toContainText('nothing to look up')
 })
 
 /**

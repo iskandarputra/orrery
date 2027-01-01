@@ -1,10 +1,16 @@
-import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { access, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { promisify } from 'node:util'
 import { MessageDecoder, encodeMessage, type RpcMessage } from './lsp-protocol'
-import { allServers, languageIdForFile, serverForFile, type ServerSpec } from '@core/lsp-servers'
+import {
+  allServers,
+  languageIdForFile,
+  serverForFile,
+  type ServerSource,
+  type ServerSpec
+} from '@core/lsp-servers'
+import { locateServer, optionsFor } from './lsp-locate'
 import { parseLocations, type CodeLocation, type LocationKind } from '@core/code-locations'
 import type { DiagnosticsPayload, LspDiagnostic } from '@shared/types'
 
@@ -22,14 +28,18 @@ interface RawDiagnostic {
   source?: string
 }
 
+/** How long a server is kept once the last file it served is closed. */
+const IDLE_MS = 2 * 60_000
+/** The first start of a large project's server, on a busy machine. */
+const START_TIMEOUT_MS = 20_000
+
 /** A server that failed to start is remembered, so we do not retry per keystroke. */
 type SessionState = 'starting' | 'ready' | 'failed'
 
 /** How long to wait for an answer before giving the caller nothing. */
-/** Promisified once: `installed()` looks up every known server at once. */
-const which = promisify(execFile)
 
 const REQUEST_TIMEOUT_MS = 5000
+const METHOD_NOT_FOUND = -32601
 /** Finding every use means loading the whole project, the first time it is asked. */
 const LOCATIONS_TIMEOUT_MS = 30_000
 const MAX_LOCATIONS = 2000
@@ -53,6 +63,9 @@ class Session {
   readonly open = new Set<string>()
   /** What the server was last told each open file says. */
   readonly texts = new Map<string, string>()
+  /** Settles once it has answered `initialize`, or is not going to. */
+  started: Promise<void> = Promise.resolve()
+  idle: ReturnType<typeof setTimeout> | undefined
 
   constructor(
     readonly spec: ServerSpec,
@@ -61,7 +74,7 @@ class Session {
 }
 
 /**
- * Language servers, discovered on PATH and spoken to over stdio.
+ * Language servers, spoken to over stdio.
  *
  * One session per (server, workspace root): a server is expensive to start and
  * holds a whole project's analysis, so every file of a language in one vault
@@ -77,14 +90,21 @@ export class LspService {
   /** Project folder by file folder and server, so it is looked for once. */
   private readonly roots = new Map<string, string>()
 
-  constructor(private readonly onDiagnostics: (payload: DiagnosticsPayload) => void) {}
+  constructor(
+    private readonly onDiagnostics: (payload: DiagnosticsPayload) => void,
+    private readonly idleMs = IDLE_MS
+  ) {}
 
-  /** Which known servers are actually present on this machine. */
-  async installed(): Promise<Record<string, boolean>> {
-    const out: Record<string, boolean> = {}
+  /** Where each known server would come from, looked up afresh. */
+  async installed(): Promise<Record<string, ServerSource>> {
+    // One that was missing may have been installed since, and is worth another go.
+    for (const [key, session] of this.sessions) {
+      if (session.state === 'failed') this.sessions.delete(key)
+    }
+    const out: Record<string, ServerSource> = {}
     await Promise.all(
       allServers().map(async (s) => {
-        out[s.languageId] = await onPath(s.command)
+        out[s.id] = (await locateServer(s))?.source ?? 'missing'
       })
     )
     return out
@@ -93,19 +113,25 @@ export class LspService {
   /** Tell the server a file is open, starting it if this is the first one. */
   async openDocument(path: string, text: string): Promise<void> {
     const session = await this.sessionFor(path)
-    if (!session || session.state !== 'ready') return
+    if (!session) return
+    clearTimeout(session.idle)
+    // Before the wait, so that what is typed during it is what gets sent.
+    session.texts.set(path, text)
+    await session.started
+    const current = session.texts.get(path)
+    if (session.state !== 'ready' || current === undefined) return
     const languageId = languageIdForFile(path) ?? 'plaintext'
     session.versions.set(path, 1)
     session.open.add(path)
-    session.texts.set(path, text)
     this.notify(session, 'textDocument/didOpen', {
-      textDocument: { uri: uriOf(path), languageId, version: 1, text }
+      textDocument: { uri: uriOf(path), languageId, version: 1, text: current }
     })
   }
 
   /** Full-text sync: simple, and correct for a file the size of a source file. */
   async changeDocument(path: string, text: string): Promise<void> {
     const session = this.sessions.get(this.keyFor(path) ?? '')
+    if (session?.state === 'starting' && session.texts.has(path)) session.texts.set(path, text)
     if (!session || session.state !== 'ready' || !session.open.has(path)) return
     const version = (session.versions.get(path) ?? 1) + 1
     session.versions.set(path, version)
@@ -118,11 +144,21 @@ export class LspService {
 
   closeDocument(path: string): void {
     const session = this.sessions.get(this.keyFor(path) ?? '')
-    if (!session || !session.open.has(path)) return
-    session.open.delete(path)
+    if (!session) return
     session.texts.delete(path)
+    if (!session.open.delete(path)) return
     session.versions.delete(path)
     this.notify(session, 'textDocument/didClose', { textDocument: { uri: uriOf(path) } })
+    // Each holds a whole project in memory, and nothing else would stop it.
+    if (session.texts.size === 0) {
+      session.idle = setTimeout(() => session.proc?.kill(), this.idleMs)
+      session.idle.unref()
+    }
+  }
+
+  /** How many servers there are, for the test that they do not pile up. */
+  running(): number {
+    return this.sessions.size
   }
 
   /** Stop every server. Called on quit. */
@@ -153,62 +189,81 @@ export class LspService {
     if (existing) return existing
 
     const session = new Session(spec, root)
+    // Remembered before it has started, and when it cannot be: the next file
+    // waits for this one rather than starting another.
     this.sessions.set(key, session)
-
-    if (!(await onPath(spec.command))) {
-      // Not installed. Remembered as failed so the next keystroke does not
-      // start another PATH lookup.
+    session.started = this.start(session, key).catch(() => {
       session.state = 'failed'
-      return session
-    }
-
-    try {
-      const proc = spawn(spec.command, spec.args, { cwd: session.root, stdio: 'pipe' })
-      session.proc = proc
-      // A child that dies mid-write closes the pipe under us, and Node reports
-      // that as an `error` event on the stream rather than as a throw from
-      // `write`. Unheard, it is an unhandled `error` on an EventEmitter and it
-      // takes the whole main process down. The `try/catch` at the write site
-      // cannot see it, and the `writable` check only narrows the window.
-      proc.stdin.on('error', () => {})
-      proc.stdout.on('data', (chunk: Buffer) => this.receive(session, chunk))
-      // A server's stderr is its own business; draining it stops the pipe
-      // filling and blocking the server.
-      proc.stderr.resume()
-      proc.on('error', () => {
-        session.state = 'failed'
-      })
-      proc.on('exit', () => {
-        session.state = 'failed'
-        this.sessions.delete(key)
-      })
-      await this.initialize(session)
-    } catch {
-      session.state = 'failed'
-    }
+    })
     return session
   }
 
-  private async initialize(session: Session): Promise<void> {
-    this.request(session, 'initialize', {
-      processId: process.pid,
-      rootUri: uriOf(session.root),
-      capabilities: {
-        textDocument: {
-          synchronization: { dynamicRegistration: false },
-          publishDiagnostics: { relatedInformation: false },
-          definition: { linkSupport: true },
-          typeDefinition: { linkSupport: true },
-          implementation: { linkSupport: true },
-          references: {}
-        }
-      }
+  private async start(session: Session, key: string): Promise<void> {
+    const launch = await locateServer(session.spec)
+    if (!launch) {
+      session.state = 'failed'
+      return
+    }
+    const { command, args, env } = launch
+    const proc = spawn(command, args, { cwd: session.root, stdio: 'pipe', env })
+    session.proc = proc
+    // A child that dies mid-write closes the pipe under us, and Node reports
+    // that as an `error` event on the stream rather than as a throw from
+    // `write`. Unheard, it is an unhandled `error` on an EventEmitter and it
+    // takes the whole main process down. The `try/catch` at the write site
+    // cannot see it, and the `writable` check only narrows the window.
+    proc.stdin.on('error', () => {})
+    proc.stdout.on('data', (chunk: Buffer) => this.receive(session, chunk))
+    // A server's stderr is its own business; draining it stops the pipe
+    // filling and blocking the server.
+    proc.stderr.resume()
+    const gone = (): void => {
+      session.state = 'failed'
+      // Nobody is going to answer these now.
+      for (const settle of [...session.pending.values()]) settle(null)
+      session.pending.clear()
+    }
+    proc.on('error', gone)
+    proc.on('exit', () => {
+      gone()
+      if (this.sessions.get(key) === session) this.sessions.delete(key)
     })
-    // The handshake is not awaited on a response here: a server that never
-    // answers must not wedge the first file open. Notifications sent before
-    // `initialized` are dropped by the server, and the next didOpen resends.
+
+    // Waited for, though not for ever. A file announced before the answer was
+    // dropped by servers that do real work first, as the TypeScript one does.
+    const answer = await this.ask(
+      session,
+      'initialize',
+      {
+        processId: process.pid,
+        rootUri: uriOf(session.root),
+        initializationOptions: optionsFor(session.spec),
+        capabilities: {
+          workspace: { configuration: true },
+          textDocument: {
+            synchronization: { dynamicRegistration: false },
+            publishDiagnostics: { relatedInformation: false },
+            definition: { linkSupport: true },
+            typeDefinition: { linkSupport: true },
+            implementation: { linkSupport: true },
+            references: {}
+          }
+        }
+      },
+      START_TIMEOUT_MS
+    )
+    if (answer === null) {
+      session.state = 'failed'
+      proc.kill()
+      return
+    }
     session.state = 'ready'
     this.notify(session, 'initialized', {})
+    // The YAML server fetches schemas itself unless it is told that we will.
+    this.notify(session, 'yaml/registerContentRequest', {})
+    this.notify(session, 'workspace/didChangeConfiguration', {
+      settings: session.spec.settings ?? {}
+    })
   }
 
   private receive(session: Session, chunk: Buffer): void {
@@ -224,6 +279,12 @@ export class LspService {
         }
         continue
       }
+      // Something it asks of us. Left unanswered, a server waits: the YAML one
+      // never learnt its settings and went by its defaults.
+      if (message.id !== undefined) {
+        this.send(session, { jsonrpc: '2.0', id: message.id, ...this.answer(session, message) })
+        continue
+      }
       if (message.method === 'textDocument/publishDiagnostics') {
         const params = message.params as { uri?: string; diagnostics?: RawDiagnostic[] } | undefined
         if (!params?.uri) continue
@@ -233,6 +294,18 @@ export class LspService {
         })
       }
     }
+  }
+
+  /**
+   * Settings, and nothing else. In particular not the contents of an address,
+   * which is how the JSON and YAML servers ask for a schema named in a file.
+   */
+  private answer(session: Session, message: RpcMessage): Partial<RpcMessage> {
+    if (message.method !== 'workspace/configuration') {
+      return { error: { code: METHOD_NOT_FOUND, message: 'Not supported' } }
+    }
+    const { items = [] } = (message.params ?? {}) as { items?: { section?: string }[] }
+    return { result: items.map(({ section }) => session.spec.settings?.[section ?? ''] ?? null) }
   }
 
   private send(session: Session, message: RpcMessage): void {
@@ -246,11 +319,6 @@ export class LspService {
 
   private notify(session: Session, method: string, params: unknown): void {
     this.send(session, { jsonrpc: '2.0', method, params })
-  }
-
-  /** Fire a notification-style request whose answer nobody waits for. */
-  private request(session: Session, method: string, params: unknown): void {
-    this.send(session, { jsonrpc: '2.0', id: session.nextId++, method, params })
   }
 
   /**
@@ -457,17 +525,5 @@ function pathOf(uri: string): string {
     return decodeURIComponent(new URL(uri).pathname)
   } catch {
     return uri
-  }
-}
-
-/** Whether an executable can be found, without running it. */
-async function onPath(command: string): Promise<boolean> {
-  try {
-    await which(process.platform === 'win32' ? 'where' : 'which', [command], {
-      timeout: 3000
-    })
-    return true
-  } catch {
-    return false
   }
 }

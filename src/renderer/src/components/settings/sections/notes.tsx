@@ -55,12 +55,3 @@ export function NotesSection(): React.JSX.Element {
     </>
   )
 }
-
-/**
- * Language servers, and whether this machine has them.
- *
- * Servers are found on PATH rather than bundled — bundling one would add tens
- * of megabytes to every install and still cover only a single language family.
- * The cost of that choice is that a language with nothing installed does
- * nothing at all, so this is where it says so, with the command that fixes it.
- */

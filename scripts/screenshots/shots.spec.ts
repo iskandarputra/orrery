@@ -65,8 +65,8 @@ export function period(semiMajorAxis: number, mass: number): number {
 - [ ] Add perturbations
 `
 
-const CODE = `import { readFile } from 'node:fs/promises'
-import { parseFrontmatter } from './frontmatter'
+// Correct, types and all: the language server marks whatever is not.
+const CODE = `import { parseFrontmatter } from './frontmatter'
 
 export interface Note {
   path: string
@@ -75,13 +75,12 @@ export interface Note {
 }
 
 /** Read a note and pull out what the graph needs from it. */
-export async function loadNote(path: string): Promise<Note> {
-  const raw = await readFile(path, 'utf-8')
+export function loadNote(path: string, raw: string): Note {
   const { body, data } = parseFrontmatter(raw)
   return {
     path,
     title: data.title ?? firstHeading(body) ?? path,
-    links: [...body.matchAll(/\\[\\[([^\\]|#]+)/g)].map((m) => m[1].trim())
+    links: [...body.matchAll(/\\[\\[([^\\]|#]+)/g)].map((m) => m[1]!.trim())
   }
 }
 
@@ -299,6 +298,11 @@ test.beforeAll(async () => {
     '# Spectrograph\n\nPart of [[Instruments]]. Used for [[Radial velocity]].\n'
   )
   writeFileSync(join(vault, 'src', 'notes.ts'), CODE)
+  writeFileSync(
+    join(vault, 'src', 'frontmatter.ts'),
+    'export function parseFrontmatter(raw: string): { body: string; data: { title?: string } } {\n' +
+      '  return { body: raw, data: {} }\n}\n'
+  )
   writeFileSync(join(vault, 'Transit depths.csv'), CSV)
   writeFileSync(join(vault, 'Observing log.html'), PAGE)
   writeFileSync(
@@ -323,7 +327,7 @@ test.beforeAll(async () => {
     join(vault, 'src', 'notes.ts'),
     CODE.replace(
       '    title: data.title ?? firstHeading(body) ?? path,',
-      '    // Fall back through the frontmatter, then the first heading.\n    title: data.title ?? firstHeading(body) ?? basename(path),'
+      '    // Fall back through the frontmatter, then the first heading.\n    title: data.title ?? firstHeading(body) ?? path,\n    wordCount: body.split(/\\s+/).length,'
     ).replace('  links: string[]', '  links: string[]\n  wordCount: number')
   )
 

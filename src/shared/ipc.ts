@@ -1,3 +1,4 @@
+import type { ServerSource } from '@core/lsp-servers'
 import type { CodeLocation, LocationKind } from '@core/code-locations'
 import type { BlameLine } from '@core/git-blame'
 import type { FileCommit } from '@core/git-file-history'
@@ -145,8 +146,8 @@ export interface IpcInvokeContract {
   'lsp:openDocument': { req: { path: string; text: string }; res: void }
   'lsp:changeDocument': { req: { path: string; text: string }; res: void }
   'lsp:closeDocument': { req: { path: string }; res: void }
-  /** Which known servers are present on this machine, by languageId. */
-  'lsp:installed': { req: void; res: Record<string, boolean> }
+  /** Where each known server comes from, by its id. */
+  'lsp:installed': { req: void; res: Record<string, ServerSource> }
   /** Documentation for the symbol at a position; null when nothing is known. */
   'lsp:hover': {
     req: { path: string; line: number; character: number }

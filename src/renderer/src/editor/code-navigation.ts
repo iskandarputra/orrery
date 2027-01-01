@@ -1,6 +1,6 @@
 import { EditorView } from '@codemirror/view'
 import type { CodeLocation, LocationKind } from '@core/code-locations'
-import { languageIdForFile, serverForFile } from '@core/lsp-servers'
+import { serverForFile } from '@core/lsp-servers'
 import { appState } from '@/state/app-state-access'
 import { invoke } from '@/services/client'
 import { getActiveView, viewForBuffer } from './active-view'
@@ -28,7 +28,7 @@ async function find(view: EditorView, kind: LocationKind): Promise<CodeLocation[
   const path = view.state.facet(docPathFacet)
   const server = path ? serverForFile(path) : null
   if (!path || !server) {
-    store.showToast('Orrery has no language server for this kind of file', 'info')
+    store.showToast('There is nothing to look up in this kind of file', 'info')
     return null
   }
   const { line, character } = offsetToPosition(view.state, view.state.selection.main.head)
@@ -43,8 +43,7 @@ async function find(view: EditorView, kind: LocationKind): Promise<CodeLocation[
   // "No definition found" was all this said when there was no server to ask,
   // which reads as a fact about the code.
   const installed = await invoke('lsp:installed', undefined).catch(() => null)
-  const language = languageIdForFile(path)
-  if (installed && language && !installed[server.languageId]) {
+  if (installed?.[server.id] === 'missing') {
     store.showToast(
       `${server.label} needs its language server. Install it with: ${server.install}`,
       'info'
