@@ -29,7 +29,7 @@ shows you git diffs, and gives you a shell in the same window.
 to treat links between documents as text. Orrery does both jobs, because in
 practice a folder of notes and a folder of code are the same folder.
 
-**Why you might not.** It is version 0.1.0, by one developer, with Linux
+**Why you might not.** It is version 0.2.0, by one developer, with Linux
 packages only. The parts that could lose your work are covered by atomic
 writes, conflict detection on save, and 1,767 unit and about 530 end-to-end
 tests. Everything else is early software that has been used in anger by
@@ -404,9 +404,9 @@ Linux packages are on the
 [releases page](https://github.com/iskandarputra/orrery/releases), for x86-64:
 
 - **Debian, Ubuntu and derivatives:** download the `.deb` and run
-  `sudo apt install ./orrery_0.1.0_amd64.deb`.
+  `sudo apt install ./orrery_0.2.0_amd64.deb`.
 - **Any other distribution:** download the AppImage,
-  `chmod +x Orrery-0.1.0.AppImage`, and run it.
+  `chmod +x Orrery-0.2.0.AppImage`, and run it.
 
 The build config has macOS and Windows targets, but they have to be built on
 those platforms and so far nobody has.

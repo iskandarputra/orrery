@@ -148,7 +148,7 @@ export class McpClientService {
     try {
       const sdk = await mcpClientSdk()
       const client = new sdk.Client(
-        { name: 'orrery', version: '0.1.0' },
+        { name: 'orrery', version: '0.2.0' },
         // Declared because all three are implemented below. A client that
         // claims a capability and then refuses every request is worse than one
         // that never claimed it.

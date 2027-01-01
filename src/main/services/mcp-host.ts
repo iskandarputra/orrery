@@ -169,7 +169,7 @@ export class McpHostService {
 
   private buildServer({ Server, types }: McpHostSdk): McpServer {
     const server = new Server(
-      { name: 'orrery', version: '0.1.0' },
+      { name: 'orrery', version: '0.2.0' },
       { capabilities: { tools: {}, resources: {} } }
     )
 
