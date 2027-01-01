@@ -1,8 +1,10 @@
 name: CI
 
+# Branches are checked through their pull request. Checking their pushes as well
+# ran everything twice on the same code.
 on:
   push:
-    branches: [main, 'spike/**', 'feat/**', 'fix/**']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -66,8 +68,16 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: e2e (TypeScript and Rust paths)
+    name: e2e (${{ matrix.search }} search, ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    # The suite drives one window at a time, so one machine took 8 minutes a
+    # pass and did the two passes in turn. A failure in the first also hid the
+    # second, which is why one part failing does not stop the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        search: [TypeScript, Rust]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -91,19 +101,16 @@ jobs:
       # an unwrapped run that has a display — which is every run here, because
       # xvfb provides one. Calling Playwright directly failed before the first
       # test executed.
-      - name: e2e with the sidecar off
+      #
+      # The whole suite runs against both searches. Search is the only behaviour
+      # that changes, but the point is that nothing else does.
+      - name: e2e
         env:
-          ORRERY_RUST_SEARCH: '0'
-        run: npm run e2e:run -- --reporter=line
-      # Run the whole suite again against the Rust path. Search is the only
-      # behaviour that changes, but the point is that nothing else does.
-      - name: e2e with the sidecar on
-        env:
-          ORRERY_RUST_SEARCH: '1'
-        run: npm run e2e:run -- --reporter=line
+          ORRERY_RUST_SEARCH: ${{ matrix.search == 'Rust' && '1' || '0' }}
+        run: npm run e2e:run -- --reporter=line --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.search }}-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
