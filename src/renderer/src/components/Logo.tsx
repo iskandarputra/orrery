@@ -1,81 +1,37 @@
 /**
  * The Orrery mark.
  *
- * An orrery is a clockwork model of a solar system, so the mark is one: a
- * centre, two orbits, and a body on each. It replaced a rounded square holding
- * a letter `z`, which was left over from the name the app had before this one
- * and said nothing about either name.
+ * An orrery is a clockwork model of a solar system: a sun, a planet, and the
+ * arm that carries one round the other. So is this, and the orbit is also the
+ * letter the name starts with.
  *
- * Drawn rather than lettered on purpose. A letter mark has to be read, which
- * makes it useless at the sizes an application icon actually appears at, and it
- * ties the identity to a spelling. This one is four shapes and reads as a
- * system of orbits at 16 pixels, which is where a window icon and a tab
- * favicon live.
+ * The arm is the part that matters. The mark before this was two crossed
+ * ellipses round a dot, which is the sign for an atom, on a blue to violet
+ * gradient, which is the sign for nothing in particular. Without the arm this
+ * one would be a ring with a dot in it, which is an eye.
  *
- * The orbits are tilted ellipses, not circles. Concentric circles read as a
- * target; tilted, they read as something seen at an angle, which is what an
- * orrery looks like on a desk. The tilt also keeps the two bodies clear of each
- * other without needing a third element to separate them.
+ * Three flat colours and four shapes, with the orbit opened round the planet so
+ * the two stay apart at 16 pixels, where a window icon lives. It brings its own
+ * ground rather than following the theme, because it has to be the same mark in
+ * a dock as it is in the app.
  *
- * Inline SVG so it stays crisp at any size and follows the interface it sits
- * in. `build/icon.png` is generated from this by `./orrery.sh icon`, so the
- * window icon and the mark in the app cannot drift apart.
+ * Inline SVG so it stays crisp at any size. `build/icon.png` is generated from
+ * this by `./orrery.sh icon`, so the window icon and the mark in the app cannot
+ * drift apart.
  */
 export function Logo({ size = 40 }: { size?: number }): React.JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" role="img" aria-label="Orrery">
-      <defs>
-        <linearGradient
-          id="or-logo-grad"
-          x1="0"
-          y1="0"
-          x2="48"
-          y2="48"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#4f6ef2" />
-          <stop offset="1" stopColor="#8b5cf6" />
-        </linearGradient>
-      </defs>
-
-      <rect x="3.5" y="3.5" width="41" height="41" rx="11" fill="url(#or-logo-grad)" />
-
-      {/*
-        Two orbits at different tilts, so they cross.
-
-        They started concentric and sharing a tilt, which looked tidy and read
-        as an eye: an outline with a filled dot at its centre is an iris and a
-        pupil, and flattening the inner one only made it a narrower eye. Crossed
-        planes cannot be read that way, and they are also what an orrery on a
-        desk actually looks like, since the planes of a solar system do not
-        agree either.
-      */}
-      <ellipse
-        cx="24"
-        cy="24"
-        rx="16"
-        ry="6.6"
-        transform="rotate(-24 24 24)"
-        stroke="#fff"
-        strokeOpacity="0.68"
-        strokeWidth="2.1"
+      <rect x="3" y="3" width="42" height="42" rx="9.5" fill="#1b2430" />
+      <path
+        d="M28.15 11.94A12.75 12.75 0 1 0 36.06 19.85"
+        stroke="#f4efe4"
+        strokeWidth="3.6"
+        strokeLinecap="round"
       />
-      <ellipse
-        cx="24"
-        cy="24"
-        rx="11.6"
-        ry="5"
-        transform="rotate(38 24 24)"
-        stroke="#fff"
-        strokeWidth="2.1"
-      />
-
-      {/* The sun, and a body on each orbit. Opposite sides of the centre, so
-          the mark is not weighted into one corner, and each sits exactly on its
-          own curve rather than near it. */}
-      <circle cx="24" cy="24" r="3" fill="#fff" />
-      <circle cx="38.62" cy="17.49" r="2.7" fill="#fff" />
-      <circle cx="18.66" cy="25.96" r="2.15" fill="#fff" />
+      <path d="M24 24L33.02 14.98" stroke="#e3a53b" strokeWidth="2.8" />
+      <circle cx="24" cy="24" r="3.9" fill="#e3a53b" />
+      <circle cx="33.02" cy="14.98" r="4.5" fill="#e3a53b" />
     </svg>
   )
 }
