@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showFiles, showPanel } from './helpers'
 
 /**
  * Bookmarks, outgoing links, footnotes, random note and unique notes.
@@ -26,21 +26,6 @@ let app: ElectronApplication
 let page: Page
 let vault: string
 
-/**
- * Show a panel, whether or not it is already showing.
- *
- * The rail button toggles, so clicking it blindly closes a panel that a
- * previous test left open. Asking first is what makes these independent of the
- * order they run in.
- */
-const showPanel = async (label: string): Promise<void> => {
-  const tab = page.locator(`.rpanel__tab[aria-label="${label}"]`)
-  // Asked of the rail, not of the panel body: an empty-state element is shared
-  // by every panel, so "is something showing" cannot tell them apart.
-  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click()
-  await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 })
-}
-
 const run = async (commandId: string): Promise<void> => {
   await app.evaluate(({ BrowserWindow }, id) => {
     BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { commandId: id })
@@ -48,7 +33,14 @@ const run = async (commandId: string): Promise<void> => {
   await page.waitForTimeout(500)
 }
 
+const showBookmarks = async (): Promise<void> => {
+  if (!(await page.getByText('Bookmarks', { exact: true }).isVisible())) {
+    await run('view.toggleBookmarks')
+  }
+}
+
 const open = async (name: string): Promise<void> => {
+  await showFiles(page)
   await page.locator('.tree-row--file', { hasText: name }).click()
   await expect(page.locator('.cm-content').first()).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(400)
@@ -73,7 +65,7 @@ test.afterAll(async () => {
 
 test('outgoing links list what this note points at, missing ones included', async () => {
   await open('Orbital.md')
-  await showPanel('Outgoing')
+  await showPanel(page, 'Links', 'Outgoing')
   const rows = page.locator('.outgoing__row')
   await expect(rows).toHaveCount(3)
   await expect(page.locator('.outgoing__row', { hasText: 'Missing note' })).toHaveClass(
@@ -92,19 +84,19 @@ test('an outgoing link opens the note it points at', async () => {
 test('bookmarks persist a file the user pinned', async () => {
   await open('Kepler.md')
   await run('note.toggleBookmark')
-  await showPanel('Bookmarks')
+  await showBookmarks()
   await expect(page.locator('.bookmarks__row')).toHaveCount(1)
   await expect(page.locator('.bookmarks__name')).toContainText('Kepler.md')
 })
 
 test('a bookmark opens, and can be removed', async () => {
   await open('Other.md')
-  await showPanel('Bookmarks')
+  await showBookmarks()
   await page.locator('.bookmarks__open').click()
   await expect(page.locator('.tab--active')).toContainText('Kepler.md')
 
   await page.getByLabel('Remove bookmark for Kepler.md').click()
-  await expect(page.locator('.rpanel-empty')).toContainText('Nothing pinned')
+  await expect(page.locator('.sidebar .rpanel-empty')).toContainText('Nothing pinned')
 })
 
 test('footnote markers render as numbers, by order of first use', async () => {

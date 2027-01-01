@@ -1,5 +1,5 @@
 import { resolve } from 'node:path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
 const shared = resolve(__dirname, 'src/shared')
@@ -7,13 +7,17 @@ const core = resolve(__dirname, 'src/core')
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    build: {
+      // Named because it is an optional dependency, and only ordinary ones are
+      // left out of the bundle by default. Bundled, it looks for its compiled
+      // half beside `out/main`, finds nothing, and the terminal is disabled.
+      externalizeDeps: { include: ['node-pty'] }
+    },
     resolve: {
       alias: { '@shared': shared, '@core': core }
     }
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
     resolve: {
       alias: { '@shared': shared, '@core': core }
     }
@@ -33,6 +37,9 @@ export default defineConfig({
      */
     server: { port: 5273, strictPort: true },
     plugins: [react()],
+    // electron-vite leaves the renderer unminified unless told, and so v0.1.0
+    // shipped 3.2MB of JavaScript to parse on the way to the first paint.
+    build: { minify: true },
     resolve: {
       alias: {
         '@shared': shared,

@@ -27,7 +27,7 @@ export function buildTabMenu(bufferId: string): MenuItem[] {
       onSelect: () => buffer.filePath && state.toggleBookmark(buffer.filePath)
     },
     {
-      label: 'Split Right',
+      label: 'Split right',
       icon: 'columns',
       // Off when it is already in a pane: the same buffer in two editors would
       // be one file with two histories.
@@ -37,24 +37,24 @@ export function buildTabMenu(bufferId: string): MenuItem[] {
     { separator: true },
     { label: 'Close', icon: 'x', onSelect: () => void state.closeTab(bufferId) },
     {
-      label: 'Close Others',
+      label: 'Close others',
       disabled: order.length < 2,
       onSelect: () => void state.closeOthers(bufferId)
     },
     {
-      label: 'Close to the Right',
+      label: 'Close to the right',
       disabled: idx === order.length - 1,
       onSelect: () => void state.closeToRight(bufferId)
     },
-    { label: 'Close All', onSelect: () => void state.closeAllTabs() },
+    { label: 'Close all', onSelect: () => void state.closeAllTabs() },
     { separator: true },
     {
-      label: 'Copy Path',
+      label: 'Copy path',
       disabled: !buffer.filePath,
       onSelect: () => void copyText(buffer.filePath ?? '')
     },
     {
-      label: 'Reveal in File Manager',
+      label: 'Reveal in file manager',
       icon: 'folder-open',
       disabled: !buffer.filePath,
       onSelect: () => void invoke('shell:showItemInFolder', { path: buffer.filePath! })
@@ -70,12 +70,12 @@ function placeItems(dir: string): MenuItem[] {
   const state = appState()
   return [
     {
-      label: 'Reveal in File Manager',
+      label: 'Reveal in file manager',
       icon: 'folder-open',
       onSelect: () => void invoke('shell:showItemInFolder', { path: dir })
     },
     {
-      label: 'Open in Integrated Terminal',
+      label: 'Open in integrated terminal',
       icon: 'terminal',
       onSelect: () => state.openTerminalAt(dir)
     }
@@ -85,9 +85,9 @@ function placeItems(dir: string): MenuItem[] {
 function copyPathItems(path: string): MenuItem[] {
   const root = appState().rootPath
   return [
-    { label: 'Copy Path', icon: 'copy', onSelect: () => void copyText(path) },
+    { label: 'Copy path', icon: 'copy', onSelect: () => void copyText(path) },
     {
-      label: 'Copy Relative Path',
+      label: 'Copy relative path',
       disabled: !root,
       onSelect: () => void copyText(root ? relativeToRoot(root, path) : path)
     }
@@ -142,16 +142,16 @@ function buildSelectionMenu(paths: string[]): MenuItem[] {
     { label: 'Cut', onSelect: () => state.setTreeClipboard('cut', paths) },
     { label: 'Copy', onSelect: () => state.setTreeClipboard('copy', paths) },
     { separator: true },
-    { label: 'Copy Paths', icon: 'copy', onSelect: () => void copyText(paths.join('\n')) },
+    { label: 'Copy paths', icon: 'copy', onSelect: () => void copyText(paths.join('\n')) },
     {
-      label: 'Copy Relative Paths',
+      label: 'Copy relative paths',
       disabled: !root,
       onSelect: () =>
         void copyText(paths.map((p) => (root ? relativeToRoot(root, p) : p)).join('\n'))
     },
     { separator: true },
     {
-      label: `Delete ${paths.length} Items`,
+      label: `Delete ${paths.length} items`,
       icon: 'x',
       danger: true,
       onSelect: () => trashWithConfirm(paths)
@@ -190,18 +190,18 @@ export function buildTreeMenu(node: FileNode): MenuItem[] {
   if (isDir) {
     return [
       {
-        label: 'New File',
+        label: 'New file',
         icon: 'file-plus',
         onSelect: () => state.setTreeEdit({ type: 'create-file', dirPath: node.path })
       },
       {
-        label: 'New Folder',
+        label: 'New folder',
         icon: 'folder-plus',
         onSelect: () => state.setTreeEdit({ type: 'create-dir', dirPath: node.path })
       },
       { separator: true },
       ...placeItems(dir),
-      { label: 'Find in Folder…', icon: 'search', onSelect: () => state.searchInFolder(node.path) },
+      { label: 'Find in folder…', icon: 'search', onSelect: () => state.searchInFolder(node.path) },
       { separator: true },
       ...clipboard,
       { separator: true },
@@ -213,7 +213,7 @@ export function buildTreeMenu(node: FileNode): MenuItem[] {
   return [
     { label: 'Open', icon: 'file-text', onSelect: () => void state.openPaths([node.path]) },
     {
-      label: 'Open to the Side',
+      label: 'Open to the side',
       icon: 'columns',
       disabled: state.paneIds.length >= MAX_PANES,
       onSelect: () => void state.openToSide(node.path)
@@ -245,21 +245,21 @@ export function buildTreeRootMenu(root: string): MenuItem[] {
   const state = appState()
   return [
     {
-      label: 'New File',
+      label: 'New file',
       icon: 'file-plus',
       onSelect: () => state.setTreeEdit({ type: 'create-file', dirPath: root })
     },
     {
-      label: 'New Folder',
+      label: 'New folder',
       icon: 'folder-plus',
       onSelect: () => state.setTreeEdit({ type: 'create-dir', dirPath: root })
     },
     { separator: true },
     ...placeItems(root),
-    { label: 'Find in Folder…', icon: 'search', onSelect: () => state.searchInFolder(root) },
+    { label: 'Find in folder…', icon: 'search', onSelect: () => state.searchInFolder(root) },
     { separator: true },
     pasteItem(root),
     { separator: true },
-    { label: 'Copy Path', icon: 'copy', onSelect: () => void copyText(root) }
+    { label: 'Copy path', icon: 'copy', onSelect: () => void copyText(root) }
   ]
 }

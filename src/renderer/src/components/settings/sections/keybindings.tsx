@@ -1,33 +1,36 @@
 import { useState, useMemo } from 'react'
+import { DEFAULT_SHORTCUTS } from '@shared/shortcuts'
 import { useStore } from '@/state/store'
 import { Icon } from '../../Icon'
 
-const BINDABLE: { id: string; label: string; dflt: string }[] = [
-  { id: 'file.new', label: 'New file', dflt: 'CmdOrCtrl+N' },
-  { id: 'app.quickOpen', label: 'Quick open note', dflt: 'CmdOrCtrl+P' },
-  { id: 'app.commandPalette', label: 'Command palette', dflt: 'CmdOrCtrl+Shift+P' },
-  { id: 'file.open', label: 'Open file', dflt: 'CmdOrCtrl+O' },
-  { id: 'workspace.openFolder', label: 'Open folder', dflt: 'CmdOrCtrl+Shift+O' },
-  { id: 'file.save', label: 'Save', dflt: 'CmdOrCtrl+S' },
-  { id: 'file.saveAs', label: 'Save as', dflt: 'CmdOrCtrl+Shift+S' },
-  { id: 'tab.close', label: 'Close tab', dflt: 'CmdOrCtrl+W' },
-  { id: 'app.openSettings', label: 'Preferences', dflt: 'CmdOrCtrl+,' },
-  { id: 'find.open', label: 'Find', dflt: 'CmdOrCtrl+F' },
-  { id: 'find.replace', label: 'Replace', dflt: 'CmdOrCtrl+H' },
-  { id: 'format.highlight', label: 'Highlight selection', dflt: 'CmdOrCtrl+Shift+H' },
-  { id: 'note.extractSelection', label: 'Extract to note', dflt: 'CmdOrCtrl+Alt+N' },
-  { id: 'view.toggleSidebar', label: 'Toggle sidebar', dflt: 'CmdOrCtrl+B' },
-  { id: 'view.toggleTerminal', label: 'Toggle terminal', dflt: 'CmdOrCtrl+`' },
-  { id: 'view.toggleBacklinks', label: 'Backlinks panel', dflt: 'CmdOrCtrl+Shift+B' },
-  { id: 'view.toggleOutline', label: 'Outline panel', dflt: 'CmdOrCtrl+Shift+U' },
-  { id: 'view.toggleSearch', label: 'Workspace search', dflt: 'CmdOrCtrl+Shift+F' },
-  { id: 'ai.openChat', label: 'AI chat', dflt: 'CmdOrCtrl+Shift+A' },
-  { id: 'view.toggleGraph', label: 'Graph view', dflt: 'CmdOrCtrl+Shift+G' },
-  { id: 'view.toggleHtmlPreview', label: 'HTML preview', dflt: 'CmdOrCtrl+Shift+V' },
-  { id: 'view.pageZoomIn', label: 'Zoom in (page only)', dflt: 'CmdOrCtrl+Shift+Plus' },
-  { id: 'view.pageZoomOut', label: 'Zoom out (page only)', dflt: 'CmdOrCtrl+Shift+-' },
-  { id: 'view.pageZoomReset', label: 'Reset page zoom', dflt: 'CmdOrCtrl+Shift+0' }
+const LABELS: { id: string; label: string }[] = [
+  { id: 'file.new', label: 'New file' },
+  { id: 'app.quickOpen', label: 'Quick open note' },
+  { id: 'app.commandPalette', label: 'Command palette' },
+  { id: 'file.open', label: 'Open file' },
+  { id: 'workspace.openFolder', label: 'Open folder' },
+  { id: 'file.save', label: 'Save' },
+  { id: 'file.saveAs', label: 'Save as' },
+  { id: 'tab.close', label: 'Close tab' },
+  { id: 'app.openSettings', label: 'Settings' },
+  { id: 'find.open', label: 'Find' },
+  { id: 'find.replace', label: 'Replace' },
+  { id: 'format.highlight', label: 'Highlight selection' },
+  { id: 'note.extractSelection', label: 'Extract to note' },
+  { id: 'view.toggleSidebar', label: 'Toggle sidebar' },
+  { id: 'view.toggleTerminal', label: 'Toggle terminal' },
+  { id: 'view.toggleBacklinks', label: 'Backlinks panel' },
+  { id: 'view.toggleOutline', label: 'Outline panel' },
+  { id: 'view.toggleSearch', label: 'Workspace search' },
+  { id: 'ai.openChat', label: 'AI chat' },
+  { id: 'view.toggleGraph', label: 'Graph view' },
+  { id: 'view.toggleHtmlPreview', label: 'HTML preview' },
+  { id: 'view.pageZoomIn', label: 'Zoom in (page only)' },
+  { id: 'view.pageZoomOut', label: 'Zoom out (page only)' },
+  { id: 'view.pageZoomReset', label: 'Reset page zoom' }
 ]
+
+const BINDABLE = LABELS.map((b) => ({ ...b, dflt: DEFAULT_SHORTCUTS[b.id] ?? '' }))
 
 export function KeybindingsSection(): React.JSX.Element {
   const settings = useStore((s) => s.settings)

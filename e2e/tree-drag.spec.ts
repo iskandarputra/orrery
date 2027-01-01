@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { chooseFrom, closeCleanly, launchApp, openVault } from './helpers'
 
 /**
  * Dragging in the file tree: a row onto a folder moves it, a selection moves
@@ -174,7 +174,7 @@ test('Ctrl copies instead of moving', async () => {
 test('a drop on the space below the rows goes to the top of the vault', async () => {
   // Everything the tests before it opened, closed again: the space under the
   // last row is what this is about, and a tall tree leaves none in the window.
-  await page.getByTitle('Collapse all folders').click()
+  await chooseFrom(page, '.sidebar__actions [title="More file actions"]', 'Collapse all folders')
   await expand('root')
   const tree = page.locator('.file-tree')
   // Just under the last row: the tree reaches the bottom of the sidebar, but

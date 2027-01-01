@@ -32,11 +32,11 @@ async function runCommand(commandId: string): Promise<void> {
 
 const icon = () =>
   page.locator(
-    '.sidebar-rail__btn[data-tip^="Source Control"], .sidebar-rail__btn[data-tip^="Hide Source Control"]'
+    '.sidebar-rail__btn[data-tip^="Source control"], .sidebar-rail__btn[data-tip^="Hide source control"]'
   )
 const badge = () => icon().locator('.sidebar-rail__badge')
 /** A section, by name rather than text: "Staged Changes" contains "Changes". */
-const section = (id: 'staged' | 'changes' | 'graph') => page.locator(`[data-section="${id}"]`)
+const section = (id: 'staged' | 'changes' | 'history') => page.locator(`[data-section="${id}"]`)
 const summary = (id: 'staged' | 'changes') => section(id).locator('.scm__section .scm__summary')
 
 test.beforeAll(async () => {
@@ -145,7 +145,7 @@ test('staged changes are a section of their own, above changes, gone when nothin
       el.getAttribute('data-section')
     )
   )
-  expect(order).toEqual(['staged', 'changes', 'graph'])
+  expect(order).toEqual(['staged', 'changes', 'history'])
   // Each holds its own side: b.md in both, the others only under Changes.
   await expect(section('staged').locator('.scm-row__file')).toHaveText(['b.md'])
   await expect(section('changes').locator('.scm-row__file')).toHaveText(['a.md', 'b.md', 'c.md'])
@@ -184,5 +184,5 @@ test('the icon follows changes made outside the app without the panel open', asy
   git('add', '-A')
   git('commit', '-qm', 'the rest')
   await expect(badge()).toHaveCount(0, { timeout: 10_000 })
-  await expect(icon()).toHaveAttribute('aria-label', 'Source Control')
+  await expect(icon()).toHaveAttribute('aria-label', 'Source control')
 })

@@ -19,12 +19,12 @@ export const sidePanelSchema = z.enum([
   'outline',
   'backlinks',
   'outgoing',
-  'bookmarks',
-  'search',
   'ai',
   'stats',
   'analysis',
+  'references',
   'tags',
+  'history',
   'mcp'
 ])
 
@@ -292,13 +292,15 @@ export const settingsSchema = z.object({
       visible: z.boolean().default(true),
       width: z.number().min(160).max(600).default(260),
       /**
-       * Which view the sidebar is showing: the file tree, or source control.
+       * Which view the sidebar is showing. Everything about the vault rather
+       * than about the note in front of you: its files, a search over them,
+       * their changes, and the ones you pinned.
        *
        * Remembered for the same reason the open right-hand panel is — closing
        * the app should not lose which view somebody was working in. `files` by
        * default, which is what the sidebar has always opened on.
        */
-      view: z.enum(['files', 'git']).default('files').catch('files'),
+      view: z.enum(['files', 'search', 'git', 'bookmarks']).default('files').catch('files'),
       /**
        * Whether the tree lists dotfiles, and whether it lists what git is
        * told to ignore.
@@ -445,6 +447,8 @@ export const settingsSchema = z.object({
   keybindings: z.record(z.string(), z.string()).default({}),
   /** Files pinned by the user, newest first. Absolute paths. */
   bookmarks: z.array(z.string()).default([]),
+  /** Commands run from the palette, newest first, so it can offer them again. */
+  recentCommands: z.array(z.string()).default([]),
   recentFiles: z.array(z.string()).default([]),
   recentFolders: z.array(z.string()).default([]),
   lastOpenedFolder: z.string().nullable().default(null)

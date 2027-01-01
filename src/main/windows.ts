@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 import type { Settings } from '@shared/settings'
+import { APP_URL } from './app-protocol'
 import { send } from './ipc/registry'
 import { dropAllPreviews } from './preview-protocol'
 import { PAGE_ZOOM_COMMANDS, zoomActionFor } from '@core/zoom-keys'
@@ -178,7 +179,7 @@ export class WindowManager {
     if (process.env['ELECTRON_RENDERER_URL']) {
       void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
     } else {
-      void win.loadFile(path.join(__dirname, '../renderer/index.html'))
+      void win.loadURL(APP_URL)
     }
 
     this.mainWindow = win

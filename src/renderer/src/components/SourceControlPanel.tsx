@@ -95,7 +95,7 @@ function Section({
   action,
   children
 }: {
-  id: 'staged' | 'changes' | 'graph'
+  id: 'staged' | 'changes' | 'history'
   title: string
   open: boolean
   onToggle: () => void
@@ -103,7 +103,7 @@ function Section({
   action?: { label: string; run: () => void }
   children: React.ReactNode
 }): React.JSX.Element {
-  const list = id !== 'graph'
+  const list = id !== 'history'
   return (
     <div
       className={`scm__part scm__part--${list ? 'list' : 'graph'}${open ? ' scm__part--open' : ''}`}
@@ -305,7 +305,7 @@ export function SourceControlPanel(): React.JSX.Element {
       <div className="sidebar__header">
         <div className="sidebar__header-top">
           <div className="sidebar__workspace-info">
-            <span className="sidebar__eyebrow">Source Control</span>
+            <span className="sidebar__eyebrow">Source control</span>
             <div className="sidebar__title-row">
               <span className="scm__branch" title="Current branch">
                 <Icon name="git-branch" size={13} />
@@ -409,7 +409,7 @@ export function SourceControlPanel(): React.JSX.Element {
         }
       >
         {clean ? (
-          <EmptyState icon="check">No changes — the working tree is clean.</EmptyState>
+          <EmptyState icon="check">No changes: the working tree is clean.</EmptyState>
         ) : unstaged.length === 0 ? (
           <EmptyState icon="check">Everything is staged.</EmptyState>
         ) : (
@@ -431,8 +431,8 @@ export function SourceControlPanel(): React.JSX.Element {
       </Section>
 
       <Section
-        id="graph"
-        title="Graph"
+        id="history"
+        title="History"
         open={sections.graph}
         onToggle={() => toggleSection('graph')}
       >

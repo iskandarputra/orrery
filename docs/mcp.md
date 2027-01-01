@@ -45,7 +45,7 @@ needs.
 
 ### What you get
 
-The **Tools panel** (`Ctrl+Shift+P` → Toggle MCP Tools Panel) lists every
+The **Tools panel** (`Ctrl+Shift+P` → Toggle MCP tools panel) lists every
 configured server, whether it is connected, and what it offers. Each tool can be
 expanded, filled in and run by hand, which is how you find out what a tool does
 before deciding whether the assistant may call it. The **use** switch beside a

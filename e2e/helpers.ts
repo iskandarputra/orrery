@@ -164,3 +164,37 @@ export async function closeCleanly(app: ElectronApplication, page: Page): Promis
   })
   await app.close()
 }
+
+/**
+ * Show one of the right-hand views, whether or not it is already showing.
+ *
+ * The rail button toggles, so pressing it blind closes a panel an earlier test
+ * left open.
+ */
+export async function showPanel(
+  page: Page,
+  group: 'Outline' | 'Links' | 'Info' | 'AI',
+  view?: string
+): Promise<void> {
+  const button = page.locator(`.rpanel__tab[aria-label="${group}"]`)
+  if ((await button.getAttribute('aria-selected')) !== 'true') await button.click()
+  await expect(button).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 })
+  if (!view) return
+  const tab = page.locator('.rpanel__view', { hasText: view })
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+}
+
+/** Show the file tree, which search and bookmarks share the sidebar with. */
+export async function showFiles(page: Page): Promise<void> {
+  const tree = page.locator('.sidebar__filter-input')
+  if (!(await tree.isVisible())) await page.locator('.sidebar-rail__btn--files').click()
+  await expect(tree).toBeVisible()
+}
+
+/** Choose an item from the menu behind a "more" button. */
+export async function chooseFrom(page: Page, button: string, item: string): Promise<void> {
+  await page.locator(button).click()
+  await page.locator('.ctx-menu button', { hasText: item }).click()
+  await expect(page.locator('.ctx-menu')).toHaveCount(0)
+}

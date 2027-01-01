@@ -218,6 +218,12 @@ export function registerIpcHandlers(deps: HandlerDeps): void {
   handle('git:log', rootReq.extend({ limit: z.number().int().min(1).max(1000) }), (_e, req) =>
     git.log(req.rootPath, req.limit)
   )
+  handle('git:blame', pathReq, (_e, req) => git.blame(req.path))
+  handle(
+    'git:fileHistory',
+    pathReq.extend({ limit: z.number().int().min(1).max(1000) }),
+    (_e, req) => git.fileHistory(req.path, req.limit)
+  )
   handle('git:absolutePath', rootReq.extend({ path: z.string().min(1) }), (_e, req) =>
     path.join(req.rootPath, req.path)
   )
@@ -279,7 +285,19 @@ export function registerIpcHandlers(deps: HandlerDeps): void {
   })
   handle('lsp:hover', posReq, (_e, req) => lsp.hover(req.path, req.line, req.character))
   handle('lsp:complete', posReq, (_e, req) => lsp.complete(req.path, req.line, req.character))
-  handle('lsp:definition', posReq, (_e, req) => lsp.definition(req.path, req.line, req.character))
+  handle(
+    'lsp:locations',
+    posReq.extend({
+      kind: z.enum([
+        'definition',
+        'typeDefinition',
+        'sourceDefinition',
+        'implementation',
+        'references'
+      ])
+    }),
+    (_e, req) => lsp.locations(req.kind, req.path, req.line, req.character)
+  )
 
   handle(
     'fs:writeFile',

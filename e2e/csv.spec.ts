@@ -257,6 +257,6 @@ test('the outline says what a table is, rather than asking for headings', async 
   // The panel starts closed on a first run, so the spec opens it.
   await page.locator('.rpanel__tab[aria-label="Outline"]').click()
   await expect(page.locator('.rpanel')).toBeVisible()
-  await expect(page.locator('.rpanel-empty')).toContainText('this is a CSV')
+  await expect(page.locator('.rpanel-empty')).toContainText('not for CSV files')
   await expect(page.locator('.rpanel-empty')).not.toContainText('# Headings')
 })

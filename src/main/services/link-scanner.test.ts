@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { buildAnalysis, type GraphBuilder } from './graph-build'
 import { LinkScanner } from './link-scanner'
 import { PdfTextService } from './pdf-text'
 import { makePdf } from './__fixtures__/make-pdf'
@@ -82,6 +83,59 @@ describe('graph caching', () => {
     } finally {
       rmSync(other, { recursive: true, force: true })
     }
+  })
+})
+
+describe('graph builds that overlap', () => {
+  /** A builder that finishes when told to, and counts how often it was asked. */
+  const held = (): { builder: GraphBuilder; finish: (() => void)[] } => {
+    const finish: (() => void)[] = []
+    const builder: GraphBuilder = async (root, stamps) => {
+      await new Promise<void>((done) => finish.push(done))
+      return buildAnalysis(root, stamps)
+    }
+    return { builder, finish }
+  }
+
+  it('shares one build between callers that ask while it runs', async () => {
+    const { builder, finish } = held()
+    const shared = new LinkScanner(null, null, builder)
+    const both = Promise.all([shared.graph(vault, false), shared.graph(vault, false)])
+    await expect.poll(() => finish.length).toBe(1)
+    // Long enough for a second build to have started if one was going to.
+    await new Promise((done) => setTimeout(done, 50))
+    expect(finish).toHaveLength(1)
+    finish[0]!()
+    const [a, b] = await both
+    expect(a).toBe(b)
+  })
+
+  it('does not cache a build that a newer one overtook', async () => {
+    const { builder, finish } = held()
+    const overlapping = new LinkScanner(null, null, builder)
+    const old = overlapping.graph(vault, false)
+    await expect.poll(() => finish.length).toBe(1)
+    writeFileSync(path.join(vault, 'C.md'), '# C\n')
+    const fresh = overlapping.graph(vault, false)
+    await expect.poll(() => finish.length).toBe(2)
+
+    finish[1]!()
+    const newest = await fresh
+    finish[0]!()
+    await old
+    // Answered from the cache, so it must be the build that saw C.
+    expect(await overlapping.graph(vault, false)).toBe(newest)
+    expect(newest.stats.notes).toBe(3)
+  })
+
+  it('tries again after a build fails', async () => {
+    let calls = 0
+    const flaky = new LinkScanner(null, null, async (root, stamps) => {
+      if (++calls === 1) throw new Error('boom')
+      return buildAnalysis(root, stamps)
+    })
+    await expect(flaky.graph(vault, false)).rejects.toThrow('boom')
+    expect((await flaky.graph(vault, false)).stats.notes).toBe(2)
   })
 })
 

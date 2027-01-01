@@ -1,12 +1,9 @@
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app, protocol } from 'electron'
 import { openArguments } from '@core/open-arguments'
-import { handleAssetProtocol, registerAssetScheme } from './asset-protocol'
-import {
-  handlePageAssetProtocol,
-  handlePreviewProtocol,
-  registerPreviewScheme
-} from './preview-protocol'
+import { APP_SCHEMES, handleAppProtocol } from './app-protocol'
+import { ASSET_SCHEMES, handleAssetProtocol } from './asset-protocol'
+import { handlePageAssetProtocol, handlePreviewProtocol, PREVIEW_SCHEMES } from './preview-protocol'
 import { registerIpcHandlers } from './ipc/handlers'
 import { send } from './ipc/registry'
 import { buildAppMenu } from './menu'
@@ -29,6 +26,8 @@ import { SidecarClient } from './services/sidecar'
 import { sidecarPath } from './services/sidecar-path'
 import { ExportService } from './services/exporter'
 import { FileSystemService } from './services/file-system'
+import { graphOnThread } from './services/graph-thread'
+import graphWorkerPath from './services/graph-worker?modulePath'
 import { LinkScanner } from './services/link-scanner'
 import { SettingsStore } from './services/settings-store'
 import { OpenRequests } from './services/open-requests'
@@ -58,9 +57,9 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  // Privileged scheme registration must happen before app `ready`.
-  registerAssetScheme()
-  registerPreviewScheme()
+  // Before app `ready`, and in one call: Electron documents that it may only be
+  // made once.
+  protocol.registerSchemesAsPrivileged([...APP_SCHEMES, ...ASSET_SCHEMES, ...PREVIEW_SCHEMES])
 
   const settings = new SettingsStore(app.getPath('userData'))
 
@@ -113,12 +112,11 @@ if (!gotLock) {
   })
 
   const fs = new FileSystemService()
-  // Opt-in while the Rust sidecar is being evaluated: an env var rather than a
-  // setting, so it needs no schema change and flows into the Playwright launches
-  // that already pass `process.env` through. Off by default; when off, or when
-  // the binary is absent, LinkScanner runs its TypeScript search exactly as before.
+  // On unless told otherwise, and never required: with no binary, or for a
+  // pattern it cannot run, LinkScanner does the search in TypeScript. The switch
+  // is an env var so that CI can run the whole suite down each path.
   const sidecar =
-    process.env['ORRERY_RUST_SEARCH'] === '1' ? new SidecarClient(sidecarPath()) : null
+    process.env['ORRERY_RUST_SEARCH'] === '0' ? null : new SidecarClient(sidecarPath())
   // What PDFs say, so search can look inside them. Cached under userData: a
   // paper is parsed once and not on every search over the vault it lives in.
   const pdfText = new PdfTextService(join(app.getPath('userData'), 'pdf-text'))
@@ -132,7 +130,7 @@ if (!gotLock) {
   const pdfDrafts = new PdfDrafts()
   // Notes written but never given a file, kept across a quit.
   const draftNotes = new DraftNotes(join(app.getPath('userData'), 'drafts'))
-  const links = new LinkScanner(sidecar, pdfText)
+  const links = new LinkScanner(sidecar, pdfText, graphOnThread(graphWorkerPath))
   const exporter = new ExportService()
   const ai = new AiService(() => settings.get())
   const embeddings = new EmbeddingService(() => settings.get(), app.getPath('userData'))
@@ -251,6 +249,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     await settings.load()
+    handleAppProtocol(join(__dirname, '../renderer'))
     handleAssetProtocol((filePath) => pdfDrafts.peek(filePath))
     handlePreviewProtocol()
     handlePageAssetProtocol()

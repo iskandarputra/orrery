@@ -218,6 +218,7 @@ function getBufferEditorState(id: string, activeId: string | null): EditorState 
 }
 
 let sessionTimer: ReturnType<typeof setTimeout> | null = null
+let unsavedSession: AppState | null = null
 
 /**
  * Remember which notes are open so a restart doesn't cost the working set.
@@ -226,14 +227,28 @@ let sessionTimer: ReturnType<typeof setTimeout> | null = null
  */
 function rememberSession(state: AppState): void {
   if (sessionTimer) clearTimeout(sessionTimer)
-  sessionTimer = setTimeout(() => {
-    sessionTimer = null
-    const openPaths = state.tabOrder
-      .map((id) => state.buffers[id]?.filePath)
-      .filter((path): path is string => !!path)
-    const activePath = (state.activeId && state.buffers[state.activeId]?.filePath) || ''
-    state.updateSettings({ session: { openPaths, activePath } })
-  }, 400)
+  unsavedSession = state
+  sessionTimer = setTimeout(flushSession, 400)
+}
+
+/**
+ * Save the open tabs now, if a change to them is still waiting.
+ *
+ * For when the page is about to go. The wait starts again with every change, so
+ * tabs opened just before closing the window were never written at all, and the
+ * next start came back without them.
+ */
+export function flushSession(): void {
+  if (sessionTimer) clearTimeout(sessionTimer)
+  sessionTimer = null
+  const state = unsavedSession
+  unsavedSession = null
+  if (!state) return
+  const openPaths = state.tabOrder
+    .map((id) => state.buffers[id]?.filePath)
+    .filter((path): path is string => !!path)
+  const activePath = (state.activeId && state.buffers[state.activeId]?.filePath) || ''
+  state.updateSettings({ session: { openPaths, activePath } })
 }
 
 export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice> = (set, get) => ({
@@ -862,6 +877,8 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
           content: file.content,
           settings: settingsForDocument(get().settings, buffer.viewMode),
           filePath: buffer.filePath,
+          // A surface's file has a kind its name alone does not give it.
+          kind: buffer.kind,
           onDirtyChange: (dirty) => get().setDirty(buffer.id, dirty)
         })
         bufferRegistry.create(buffer.id, state, state.doc)
@@ -882,6 +899,7 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
   },
 
   async handleWindowCloseRequest() {
+    flushSession()
     // Every unsaved note goes to where a restart will find it, now rather than
     // on the timer it was scheduled on — the process is about to end.
     await Promise.all(

@@ -73,6 +73,10 @@ Full terms for every dependency are in each package under `node_modules`.
 | `@replit/codemirror-minimap`                | MIT                                           |
 | `node-pty`, `@xterm/xterm`                  | MIT                                           |
 | `@modelcontextprotocol/sdk`                 | MIT                                           |
+| `typescript`, `typescript-language-server`  | Apache-2.0                                    |
+| `pyright`, `bash-language-server`           | MIT                                           |
+| `vscode-langservers-extracted`              | MIT                                           |
+| `yaml-language-server`                      | MIT                                           |
 | `dompurify`                                 | MPL-2.0 OR Apache-2.0 (used under Apache-2.0) |
 | `pako`                                      | MIT AND Zlib                                  |
 

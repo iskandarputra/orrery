@@ -1,28 +1,26 @@
 import { pathToFileURL } from 'node:url'
-import { net, protocol } from 'electron'
+import { net, protocol, type CustomScheme } from 'electron'
 
 export const ASSET_SCHEME = 'orrery-asset'
 
 /**
- * Must run before app `ready`. Marks the asset scheme as standard + secure so
- * the renderer can load local images without disabling webSecurity.
+ * Standard and secure, so the renderer can load local images without disabling
+ * webSecurity.
  */
-export function registerAssetScheme(): void {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: ASSET_SCHEME,
-      // corsEnabled: images/fetch from the app origin are cross-origin to this
-      // scheme (http://localhost in dev, file:// packaged) and blocked without it.
-      privileges: {
-        standard: true,
-        secure: true,
-        supportFetchAPI: true,
-        stream: true,
-        corsEnabled: true
-      }
+export const ASSET_SCHEMES: CustomScheme[] = [
+  {
+    scheme: ASSET_SCHEME,
+    // corsEnabled: images/fetch from the app origin are cross-origin to this
+    // scheme (http://localhost in dev, orrery-app: built) and blocked without it.
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true
     }
-  ])
-}
+  }
+]
 
 /**
  * After ready: serve `orrery-asset://local/<abs-path>` from disk read-only.

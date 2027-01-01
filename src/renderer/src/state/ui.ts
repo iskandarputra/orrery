@@ -1,5 +1,7 @@
+import type { CodeLocation } from '@core/code-locations'
 import type { StateCreator } from 'zustand'
 import { defaultSettings, type Settings } from '@shared/settings'
+import { keepUnchanged } from '@core/settings-identity'
 import { remember, withdraw, type HtmlGrant } from '@core/html-trust'
 import { getTheme } from '@/themes/themes'
 import { invoke } from '@/services/client'
@@ -52,19 +54,10 @@ export type PaletteMode =
   | 'workspaces'
   | 'workspacesDelete'
   | 'recent'
+  | 'themes'
 
 /** Tabs of the right side panel. */
-export type SidePanel =
-  | 'outline'
-  | 'backlinks'
-  | 'outgoing'
-  | 'bookmarks'
-  | 'search'
-  | 'ai'
-  | 'stats'
-  | 'analysis'
-  | 'tags'
-  | 'mcp'
+export type SidePanel = Settings['rightPanel']['panel'] & string
 
 /** One run of code sharing a colour, as already worked out by the renderer. */
 export interface CodeSpan {
@@ -107,8 +100,12 @@ export interface UiSlice {
   settingsOpen: boolean
   /** The settings page on screen, kept between openings. */
   settingsSection: SettingsSection
-  /** Right side panel: outline (TOC), backlinks, search, AI, stats or analysis. */
+  /** Right side panel: everything about the note in front of you. */
   sidePanel: SidePanel | null
+  /** The last "find all references", which the panel keeps until the next. */
+  references: { symbol: string; locations: CodeLocation[] } | null
+  /** Whether code shows who last changed each line. Until the app closes. */
+  annotationsOn: boolean
   /** Full-screen vault graph overlay. */
   graphOpen: boolean
   /** Full-screen vault analytics overlay. */
@@ -153,8 +150,6 @@ export interface UiSlice {
   fileTreeSort: 'name' | 'modified'
   /** Zen / Focus distraction-free full mode. */
   zenMode: boolean
-  /** Document statistics drawer/modal. */
-  docStatsOpen: boolean
   /**
    * HTML files currently being read rather than edited, which of them may fetch
    * their remote pictures, and which of them are running their own code.
@@ -211,6 +206,8 @@ export interface UiSlice {
   toggleSidePanel(panel: SidePanel): void
   /** Show a panel (or none) and remember the choice across restarts. */
   setSidePanel(panel: SidePanel | null): void
+  showReferences(found: { symbol: string; locations: CodeLocation[] }): void
+  toggleAnnotations(): void
   /** Open the search panel already looking for `query`. */
   searchVaultFor(query: string): void
   /** Open search limited to one folder, ready for a query. */
@@ -231,6 +228,8 @@ export interface UiSlice {
    * control was showing hid the sidebar instead of switching to it.
    */
   showSidebarView(view: Settings['sidebar']['view']): void
+  /** Show a view whatever is on screen; `showSidebarView` hides one already showing. */
+  openSidebarView(view: Settings['sidebar']['view']): void
   setSidebarWidth(width: number): void
   setRightPanelWidth(width: number): void
   /** The left column's share of a side-by-side diff. */
@@ -254,7 +253,6 @@ export interface UiSlice {
   setFileTreeFilter(filter: string): void
   setFileTreeSort(sort: 'name' | 'modified'): void
   toggleZenMode(): void
-  setDocStatsOpen(open: boolean): void
   /** Switch one HTML buffer between its source and the rendered page. */
   setHtmlReading(bufferId: string, reading: boolean): void
   toggleHtmlReading(bufferId: string): void
@@ -309,6 +307,8 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   settingsOpen: false,
   settingsSection: 'general',
   sidePanel: null,
+  references: null,
+  annotationsOn: false,
   graphOpen: false,
   analyticsOpen: false,
   historyOpen: false,
@@ -325,7 +325,6 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   terminalRequest: null,
   fileTreeSort: 'name',
   zenMode: false,
-  docStatsOpen: false,
   htmlReading: {},
   htmlRemote: {},
   htmlScripts: {},
@@ -349,7 +348,13 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
 
   updateSettings(patch) {
     set({ settings: { ...get().settings, ...patch } })
-    void invoke('settings:set', patch).then((confirmed) => set({ settings: confirmed }))
+    void invoke('settings:set', patch).then((confirmed) => {
+      // The reply is a copy, so taken as it comes it changes the identity of
+      // every setting and re-renders everything that reads one.
+      const held = get().settings
+      const settings = keepUnchanged(held, confirmed)
+      if (settings !== held) set({ settings })
+    })
   },
 
   adoptSettings(changed) {
@@ -380,22 +385,25 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
     get().setSidePanel(get().sidePanel === panel ? null : panel)
   },
 
+  showReferences(references) {
+    set({ references })
+    get().setSidePanel('references')
+  },
+
+  toggleAnnotations() {
+    set((s) => ({ annotationsOn: !s.annotationsOn }))
+  },
+
   searchVaultFor(query) {
-    get().setSidePanel('search')
-    set((s) => ({
-      sidePanel: 'search',
-      searchSeed: { query, token: s.searchSeed.token + 1 }
-    }))
+    get().openSidebarView('search')
+    set((s) => ({ searchSeed: { query, token: s.searchSeed.token + 1 } }))
   },
 
   searchInFolder(dir) {
     const root = get().rootPath
     const include = root ? folderInclude(relativeToRoot(root, dir)) : ''
-    get().setSidePanel('search')
-    set((s) => ({
-      sidePanel: 'search',
-      searchSeed: { query: '', include, token: s.searchSeed.token + 1 }
-    }))
+    get().openSidebarView('search')
+    set((s) => ({ searchSeed: { query: '', include, token: s.searchSeed.token + 1 } }))
   },
 
   toggleGraph() {
@@ -437,6 +445,12 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
     // Hiding leaves `view` alone, so reopening returns to what was last read.
     const hiding = sidebar.visible && sidebar.view === view
     get().updateSettings({ sidebar: { ...sidebar, visible: !hiding, view } })
+  },
+
+  openSidebarView(view) {
+    const { sidebar } = get().settings
+    if (sidebar.visible && sidebar.view === view) return
+    get().updateSettings({ sidebar: { ...sidebar, visible: true, view } })
   },
 
   setSidebarWidth(width) {
@@ -530,10 +544,6 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
 
   toggleZenMode() {
     set((s) => ({ zenMode: !s.zenMode }))
-  },
-
-  setDocStatsOpen(open) {
-    set({ docStatsOpen: open })
   },
 
   setHtmlReading(bufferId, reading) {

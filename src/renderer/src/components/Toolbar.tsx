@@ -1,3 +1,4 @@
+import { shownViewMode } from '@core/view-mode'
 import { useState, useRef, useEffect } from 'react'
 import { undo, redo } from '@codemirror/commands'
 import { getActiveView } from '@/editor/active-view'
@@ -17,7 +18,15 @@ import { Icon } from './Icon'
 
 export function Toolbar(): React.JSX.Element | null {
   const visible = useStore((s) => s.showFormattingToolbar)
-  const activeId = useStore((s) => s.activeId)
+  // It writes markdown, so it is for a note that can be written in. Over a source
+  // file every button on it was a way to break the file.
+  const editingNote = useStore((s) => {
+    const buffer = s.activeId ? s.buffers[s.activeId] : undefined
+    return (
+      buffer?.kind === 'markdown' &&
+      shownViewMode(buffer.viewMode, s.settings.editor.viewMode) !== 'reading'
+    )
+  })
   const [headingMenuOpen, setHeadingMenuOpen] = useState(false)
   const [calloutMenuOpen, setCalloutMenuOpen] = useState(false)
   const headingMenuRef = useRef<HTMLDivElement>(null)
@@ -36,7 +45,7 @@ export function Toolbar(): React.JSX.Element | null {
     return () => window.removeEventListener('mousedown', onDocClick)
   }, [])
 
-  if (!visible || !activeId) return null
+  if (!visible || !editingNote) return null
 
   const handleUndo = (): void => {
     const view = getActiveView()
@@ -308,14 +317,14 @@ export function Toolbar(): React.JSX.Element | null {
 
       <span className="toolbar__sep" />
 
-      {/* Format & Beautify */}
+      {/* Tidy */}
       <div className="toolbar__group">
         <button
           className="toolbar__btn"
-          title="Beautify & Unwrap Paragraphs (Ctrl+Shift+P > Unwrap)"
+          title="Tidy paragraphs: join hard-wrapped lines"
           onClick={formatAndUnwrapNote}
         >
-          <Icon name="sparkle" size={14} />
+          <Icon name="tidy" size={14} />
         </button>
       </div>
     </div>

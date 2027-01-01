@@ -68,7 +68,7 @@ test('searching the vault from the menu fills and runs the search', async () => 
     .locator('.ctx-menu')
     .getByText(/Search vault/)
     .click()
-  await expect(page.locator('.rpanel')).toBeVisible()
+  await expect(page.locator('.gsearch')).toBeVisible()
   // It ran on its own: results are already there.
   await expect(page.locator('.result-group__file').first()).toBeVisible({ timeout: 10_000 })
 })

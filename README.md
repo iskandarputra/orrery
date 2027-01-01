@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
-  <img alt="Electron" src="https://img.shields.io/badge/Electron-43-47848F.svg">
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-45-47848F.svg">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6.svg">
   <a href="https://github.com/iskandarputra/orrery/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iskandarputra/orrery/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/iskandarputra/orrery/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/iskandarputra/orrery"></a>
@@ -29,9 +29,9 @@ shows you git diffs, and gives you a shell in the same window.
 to treat links between documents as text. Orrery does both jobs, because in
 practice a folder of notes and a folder of code are the same folder.
 
-**Why you might not.** It is version 0.1.0, by one developer, with Linux
+**Why you might not.** It is version 0.2.0, by one developer, with Linux
 packages only. The parts that could lose your work are covered by atomic
-writes, conflict detection on save, and 1,767 unit and about 530 end-to-end
+writes, conflict detection on save, and 1,878 unit and 558 end-to-end
 tests. Everything else is early software that has been used in anger by
 exactly one person. Keep your vault in git, which you should be doing anyway,
 and which Orrery will help you with.
@@ -91,14 +91,15 @@ from your template if it does not exist yet; another inserts any template at
 the cursor. The folders and the date format are in **Settings → Notes**.
 
 **Version history.** Every save keeps a snapshot, outside your vault so it
-never clutters the folder. **Version History** lists them with a preview of
+never clutters the folder. **Version history** lists them with a preview of
 each, and restoring one is an ordinary edit: `Ctrl+Z` takes it back, and nothing
 changes on disk until you save.
 
 **Room to think.** **Zen mode** clears away everything but the text. **Focus
 mode** dims every line but the one you are on, and **typewriter mode** keeps
-that line in the middle of the screen. **Beautify** tidies a note and joins
-hard-wrapped paragraphs back into one line each.
+that line in the middle of the screen. **Tidy paragraphs**
+joins hard-wrapped paragraphs back into one line each. All four are in the
+command palette.
 
 **Vim keys**, if you want them: one toggle in **Settings → Editor**, applying to
 prose and code alike.
@@ -117,14 +118,16 @@ it. Links inside code fences stay as text, since a snippet showing the syntax is
 documentation rather than a reference. Hovering a wikilink shows the note it
 points at, rendered, without leaving the one you are reading.
 
-The panel on the right gathers what is known about the note in front of you.
-**Links** (`Ctrl+Shift+B`) lists every note pointing at this one, and every
-importing source file too when the include-code graph setting is on, with the
-line each mention sits on. **Outgoing** does the reverse, and names the links
-that lead nowhere yet, which is usually where the next note comes from.
-**Outline** (`Ctrl+Shift+U`), **Tags**, **Bookmarks**, word **Stats** and a
-per-note **Analysis** each have a tab. The panel starts closed and the rail
-beside it keeps every view one click away.
+The left side is about the vault: files, search, changes, bookmarks and the
+graph, one icon each. The panel on the right is about the note in front of you,
+in four parts. **Outline** (`Ctrl+Shift+U`) is its headings. **Links**
+(`Ctrl+Shift+B`) lists every note pointing at this one, and every importing
+source file too when the include-code graph setting is on, with the line each
+mention sits on; **Outgoing** does the reverse, and names the links that lead
+nowhere yet, which is usually where the next note comes from; **Related**
+suggests links you have not made. **Info** has the word count and the vault's
+tags, and **AI** the chat and its tools. The panel starts closed, and in a narrow
+window it lies over the note rather than squeezing it.
 
 **Search** (`Ctrl+Shift+F`) covers every text file in the vault, code included,
 and the text inside PDFs. Match case, whole word, regular expressions, and
@@ -165,13 +168,13 @@ ones that would split the vault in two if they went.
 **Canvases** are boards of cards: notes, text and links between them, on a
 surface you can pan and zoom. They are saved as [JSON Canvas](https://jsoncanvas.org),
 the same `.canvas` format Obsidian uses, so a board moves between the two
-without conversion. **Canvas from This Note's Cluster** starts one from the
+without conversion. **Canvas from this note's cluster** starts one from the
 graph: it finds the notes that belong with the one you are reading and lays
 them out with their links already drawn. **Map of Content** does the same as a
 note, a list of the cluster you can keep editing.
 
 `Ctrl+P` opens any note by fuzzy name, `Ctrl+Shift+R` reopens something you had
-open before, and `Ctrl+Shift+P` runs any of 106 commands. In the same box, `:`
+open before, and `Ctrl+Shift+P` runs any of 121 commands. In the same box, `:`
 jumps to a line and `@` jumps to a heading or a declaration inside the file you
 are looking at. Prompts from connected MCP servers are in there too, since a
 prompt is a command someone else wrote. Two of those commands are for when you
@@ -214,7 +217,7 @@ the file goes to the window you have, in front of whatever was open.
 
 ![A side-by-side diff with a minimap, the source control panel listing the changed file, and the terminal running git](docs/screenshots/diff-terminal.png)
 
-**Git is built in.** Source Control lists **Staged Changes** and **Changes** as
+**Git is built in.** Source control lists **Staged Changes** and **Changes** as
 sections of their own, with how many lines each file adds and removes, and the
 total on the section header. Stage, unstage, discard, commit. The icon on the
 rail counts the changed files, so you know there is something to commit
@@ -248,10 +251,21 @@ file, so an edit three thousand lines down is visible from the top. The
 **Minimap** button in the status bar collapses the minimap to that ruler for the
 file in front of you, and gives the text back the width.
 
-**Language servers** are used where you already have them installed: hover
-types, completion, diagnostics in the gutter, go-to-definition on `F12`. Orrery
-bundles none of them, and a language without one still gets highlighting and
-folding.
+**Language servers** come with it for TypeScript, JavaScript, Python, JSON, CSS,
+HTML, YAML and shell, and Rust, Go and C use the one from their toolchain: types
+and documentation on hover, coloured as the code is, completion, diagnostics in the gutter, and every question you can ask
+about a name. Right-click one for its definition (`F12`), type, source or
+implementations. Peek at it in place (`Alt+F12`, or `Shift+F12` for its uses),
+or list every reference in the side panel (`Shift+Alt+F12`). `Ctrl+Alt+-` goes
+back. One you have installed yourself is used first, and a language without any
+still gets highlighting and folding.
+
+![The two uses of a function listed in place under the line that asked, with the code around the first of them](docs/screenshots/peek.png)
+
+**Who changed this, and when.** File annotations put the author and age of each
+line beside it, and clicking one opens that commit's diff. File history lists
+the commits that touched the file, following it through renames. Both are in the
+right-click and "⋯" menus.
 
 **Pictures open as pictures.** A `.png`, `.jpg`, `.gif`, `.webp`, `.bmp`,
 `.avif` or `.ico` opens in a viewer: fit to the window or at its own size, zoom
@@ -263,13 +277,16 @@ as text, because it is also a file you edit.
 
 **Drawings** are a first-class file type. `.excalidraw` files open as an
 Excalidraw canvas and save in Excalidraw's own format, so a board made here
-opens on excalidraw.com and one made there opens here.
+opens on excalidraw.com and one made there opens here. Large ones are fine: a
+24 MB drawing of 35,581 shapes opens in about a second and a half.
+
+![A drawing of a transfer orbit from Earth to Mars, open on the Excalidraw canvas with its tools above](docs/screenshots/drawing.png)
 
 ### Web pages, read or edited
 
 A `.html` file opens as source, highlighted, and the **Read** switch in the
-header renders it, with `Ctrl+Shift+V` or **View → View Mode → Toggle HTML
-Preview**. It renders what is in the buffer rather than what is on disk, so an
+header renders it, with `Ctrl+Shift+V` or **View → View mode → Toggle HTML
+preview**. It renders what is in the buffer rather than what is on disk, so an
 edit shows without a save, and switching back finds the same document with its
 cursor and undo history intact. Reading is remembered per file: turning it on
 for one page does not change how the next one opens, and it does not touch the
@@ -362,7 +379,7 @@ Orrery speaks the Model Context Protocol in both directions. Full details in
 
 **It connects to your MCP servers.** Paste the `mcpServers` block you already
 use in Claude Desktop, Claude Code or VS Code into **Settings → MCP**, and
-their tools, resources and prompts appear in the Tools panel, in the command
+their tools, resources and prompts appear under **AI → Tools**, in the command
 palette, and to the assistant. Any tool can be filled in and run by hand, which
 is how you find out what one does before letting a model call it.
 
@@ -392,9 +409,9 @@ Linux packages are on the
 [releases page](https://github.com/iskandarputra/orrery/releases), for x86-64:
 
 - **Debian, Ubuntu and derivatives:** download the `.deb` and run
-  `sudo apt install ./orrery_0.1.0_amd64.deb`.
+  `sudo apt install ./orrery_0.2.0_amd64.deb`.
 - **Any other distribution:** download the AppImage,
-  `chmod +x Orrery-0.1.0.AppImage`, and run it.
+  `chmod +x Orrery-0.2.0.AppImage`, and run it.
 
 The build config has macOS and Windows targets, but they have to be built on
 those platforms and so far nobody has.
@@ -430,15 +447,15 @@ and never takes your focus. Set `ORRERY_HEADED=1` when watching it is the point.
 Vault-wide search has a second implementation in Rust, in `native/`, spoken to
 over the same framed JSON-RPC the app uses for language servers. On a 3,000-note
 vault it answers in about 34 ms against roughly 543 ms for the TypeScript path.
-The packaged builds include it, and `ORRERY_RUST_SEARCH=1` switches it on.
+The packaged builds include it and use it.
 
-It is optional and off by default. Missing toolchain, missing binary, or a crash mid-query: the
-TypeScript search runs and nothing else changes. A differential test holds the
+It is an optimisation and never a requirement. Missing toolchain, missing binary, a crash mid-query,
+or a regex only JavaScript can run: the TypeScript search runs and nothing else changes. A differential test holds the
 two implementations to each other, so they cannot drift apart unnoticed.
 
 ```bash
 ./orrery.sh native                 # build it
-ORRERY_RUST_SEARCH=1 npm run dev   # use it
+ORRERY_RUST_SEARCH=0 npm run dev   # run without it
 ```
 
 ## Extending it
@@ -473,7 +490,7 @@ Trusted local code, in the Obsidian sense.
 Electron · React 19 · TypeScript (strict) · CodeMirror 6 · Zustand · zod.
 
 ```
-src/core/      pure logic. No Electron, no DOM, no editor. 82 modules, each with tests
+src/core/      pure logic. No Electron, no DOM, no editor. 90 modules, each with tests
 src/shared/    the IPC contract both processes compile against
 src/main/      files, git, language servers, terminal, embeddings
 src/preload/   the one bridge

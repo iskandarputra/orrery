@@ -98,8 +98,9 @@ export interface PluginContext {
   registerCommand(command: Command): void
   /**
    * Contribute a CodeMirror extension to every document editor. The factory
-   * re-runs whenever settings change, or a note's view mode does, so plugins
-   * can react to preferences.
+   * re-runs whenever a preference changes, or a note's view mode does, so
+   * plugins can react. It does not re-run for what the app records about
+   * itself, such as open tabs or the window's size: see `sameForEditor`.
    *
    * `settings.editor.viewMode` is the mode of the document being built for,
    * which is not always the default: each note can be switched on its own.

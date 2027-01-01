@@ -73,8 +73,8 @@ export function NoteAnalysisBody(): React.JSX.Element {
   return (
     <div className="note-analysis">
       <div className="analytics__tiles note-analysis__tiles">
-        <Metric value={`#${rank}`} label={`of ${ranked.length} by influence`} />
-        <Metric value={`${(note.pagerank * 100).toFixed(1)}%`} label="Vault influence" />
+        <Metric value={`#${rank}`} label={`Rank by influence, of ${ranked.length}`} />
+        <Metric value={`${(note.pagerank * 100).toFixed(1)}%`} label="Share of vault influence" />
         <Metric value={String(note.inDegree)} label="Links in" />
         <Metric value={String(note.outDegree)} label="Links out" />
       </div>
@@ -98,7 +98,7 @@ export function NoteAnalysisBody(): React.JSX.Element {
         </div>
         {note.betweenness > 0 && (
           <p className="analytics__hint">
-            Bridge score {note.betweenness.toFixed(2)} — it sits on paths between other notes.
+            Bridge score {note.betweenness.toFixed(2)}: it sits on paths between other notes.
           </p>
         )}
       </section>
@@ -145,7 +145,7 @@ export function NoteAnalysisBody(): React.JSX.Element {
         </p>
         {suggestions.length === 0 ? (
           <p className="analytics__empty">
-            None. Semantic suggestions need the vault index — Settings → AI → Reindex vault.
+            None. Suggestions by meaning need the vault index: Settings → AI → Reindex vault.
           </p>
         ) : (
           <ul className="note-analysis__list">
@@ -183,7 +183,7 @@ export function NoteAnalysisBody(): React.JSX.Element {
         </h4>
         <p className="analytics__hint">Notes that say “{stem(activePath)}” without linking it.</p>
         {mentions.length === 0 ? (
-          <p className="analytics__empty">None — every mention is already a link.</p>
+          <p className="analytics__empty">None: every mention is already a link.</p>
         ) : (
           <ul className="note-analysis__list">
             {mentions.slice(0, MAX_MENTIONS).map((path) => (

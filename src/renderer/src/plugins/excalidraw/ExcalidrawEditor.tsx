@@ -20,6 +20,8 @@ import { EmptyState } from '@/components/PanelBits'
  * Loaded lazily. It is by a wide margin the largest dependency in the app, and a
  * vault with no drawings in it should never pay for it.
  */
+let hashElements: (elements: readonly OrderedExcalidrawElement[]) => number = () => 0
+
 const Excalidraw = lazy(async () => {
   // Excalidraw fetches its handwriting fonts at runtime, falling back to a CDN
   // it cannot reach offline. Pointed at the copies beside index.html instead;
@@ -30,6 +32,7 @@ const Excalidraw = lazy(async () => {
   ).href
   const mod = await import('@excalidraw/excalidraw')
   await import('@excalidraw/excalidraw/index.css')
+  hashElements = mod.hashElementsVersion
   return { default: mod.Excalidraw }
 })
 
@@ -62,6 +65,36 @@ interface DocumentAppState {
 /** Excalidraw's own default, named so the value can be agreed on in two places. */
 const DEFAULT_BACKGROUND = '#ffffff'
 
+/** What the file would hold, short of writing it out. */
+interface Mark {
+  hash: number
+  gridSize: number | null
+  background: string
+  files: string
+}
+
+function markOf(
+  elements: readonly OrderedExcalidrawElement[],
+  appState: DocumentAppState,
+  files: BinaryFiles
+): Mark {
+  return {
+    hash: hashElements(elements),
+    gridSize: appState.gridSize,
+    background: appState.viewBackgroundColor,
+    files: Object.keys(files).join()
+  }
+}
+
+function sameMark(a: Mark, b: Mark): boolean {
+  return (
+    a.hash === b.hash &&
+    a.gridSize === b.gridSize &&
+    a.background === b.background &&
+    a.files === b.files
+  )
+}
+
 function toFile(
   elements: readonly OrderedExcalidrawElement[],
   appState: DocumentAppState,
@@ -82,10 +115,11 @@ export function ExcalidrawEditor({ bufferId }: { bufferId: string }): React.JSX.
   /** The document text this surface last read or wrote, to tell a change of its
       own from one that arrived from somewhere else. */
   const committedRef = useRef<string | null>(null)
-  /** The same drawing in the form this surface would write it. A file saved by
-      excalidraw.com differs from ours in formatting alone, and comparing raw
-      text would call that a change and mark an untouched drawing as edited. */
-  const normalisedRef = useRef<string | null>(null)
+  /** The drawing as it stood when last opened or written. Set by Excalidraw's
+      first change after a load, not from the file: on the way in it gives every
+      element an `index` the file may not have, and measuring against the file
+      called that an edit, so a generated drawing was unsaved on opening. */
+  const markRef = useRef<Mark | null>(null)
   /** Bumped only for a change this surface did not make, to rebuild the scene. */
   const [sceneKey, setSceneKey] = useState(0)
   /** The scene, tagged with the load it came from. Tagging rather than clearing
@@ -138,13 +172,13 @@ export function ExcalidrawEditor({ bufferId }: { bufferId: string }): React.JSX.
         const parsed = text.trim() ? JSON.parse(text) : {}
         const elements = parsed.elements ?? []
         const files = parsed.files ?? {}
-        // Spelled out rather than left to Excalidraw's defaults, so the file the
-        // drawing would serialise to is knowable before any change arrives.
+        // Spelled out rather than left to Excalidraw's defaults, which are the
+        // app's and not the file's.
         const document: DocumentAppState = {
           gridSize: parsed.appState?.gridSize ?? null,
           viewBackgroundColor: parsed.appState?.viewBackgroundColor ?? DEFAULT_BACKGROUND
         }
-        normalisedRef.current = toFile(elements, document, files)
+        markRef.current = null
         setLoaded({
           key,
           scene: {
@@ -173,23 +207,23 @@ export function ExcalidrawEditor({ bufferId }: { bufferId: string }): React.JSX.
   const onChange = useCallback(
     (elements: readonly OrderedExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
       if (!loadedRef.current) return
+      const document: DocumentAppState = {
+        gridSize: appState.gridSize ?? null,
+        viewBackgroundColor: appState.viewBackgroundColor ?? DEFAULT_BACKGROUND
+      }
+      // Excalidraw waits until it has finished loading to report a change, so
+      // the first is the drawing as opened.
+      markRef.current ??= markOf(elements, document, files)
       if (timerRef.current) clearTimeout(timerRef.current)
       timerRef.current = setTimeout(() => {
         const view = viewForBuffer(bufferId)
         if (!view || !loadedRef.current) return
-        const next = toFile(
-          elements,
-          {
-            gridSize: appState.gridSize ?? null,
-            viewBackgroundColor: appState.viewBackgroundColor ?? DEFAULT_BACKGROUND
-          },
-          files
-        )
-        // Excalidraw emits a change as it mounts, and again for pans and tool
-        // switches. Comparing against the normalised form is what keeps a
-        // drawing that was only opened from being marked as edited.
-        if (next === normalisedRef.current) return
-        normalisedRef.current = next
+        // Pans and tool switches arrive here too. Asked before the drawing is
+        // written out, which for a large one is a pause after every scroll.
+        const mark = markOf(elements, document, files)
+        if (markRef.current && sameMark(mark, markRef.current)) return
+        markRef.current = mark
+        const next = toFile(elements, document, files)
         committedRef.current = next
         view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } })
       }, COMMIT_DELAY)

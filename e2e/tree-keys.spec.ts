@@ -173,8 +173,8 @@ test('the context menu on a selection offers what applies to all of it', async (
   const menu = page.locator('.ctx-menu')
   await expect(menu).toBeVisible()
   const labels = (await menu.getByRole('menuitem').allTextContents()).map((l) => l.trim())
-  expect(labels).toEqual(['Cut', 'Copy', 'Copy Paths', 'Copy Relative Paths', 'Delete 2 Items'])
-  await menu.getByRole('menuitem', { name: 'Copy Relative Paths', exact: true }).click()
+  expect(labels).toEqual(['Cut', 'Copy', 'Copy paths', 'Copy relative paths', 'Delete 2 items'])
+  await menu.getByRole('menuitem', { name: 'Copy relative paths', exact: true }).click()
   const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(copied.split('\n').sort()).toEqual(['one.md', 'two.md'])
 

@@ -52,8 +52,6 @@
 .cm-line.cm-or-h5 {
   font-size: 0.94em;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--or-fg-muted);
   padding-top: 0.4em;
   padding-bottom: 0.1em;
@@ -62,8 +60,6 @@
 .cm-line.cm-or-h6 {
   font-size: 0.88em;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--or-fg-faint);
   padding-top: 0.35em;
   padding-bottom: 0.1em;
@@ -326,8 +322,6 @@
   font-family: var(--or-mono-font);
   font-size: 0.82em;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
   background: var(--or-accent-soft);
   padding: 1px 6px;
@@ -365,8 +359,6 @@
   font-family: var(--or-mono-font);
   font-size: 0.72em;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
   background: var(--or-accent-soft);
   padding: 1px 6px;
@@ -558,7 +550,7 @@
 .cm-tooltip-autocomplete ul li {
   padding: 5px 12px !important;
   font-family: var(--or-ui-font) !important;
-  font-size: 12.5px;
+  font-size: var(--or-text-sm);
 }
 
 .cm-tooltip-autocomplete ul li[aria-selected] {
@@ -596,7 +588,7 @@
   justify-content: center;
   cursor: text;
   color: var(--or-fg-faint);
-  font-size: 12px;
+  font-size: var(--or-text-xs);
   background: color-mix(in srgb, var(--or-panel-bg) 60%, transparent);
   border-radius: var(--or-radius-md);
   margin: 0.4em var(--or-line-pad, 2rem);
@@ -832,15 +824,13 @@
 }
 
 .cm-or-properties-title {
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--or-fg-faint);
 }
 
 .cm-or-properties-count {
-  font-size: 10px;
+  font-size: var(--or-text-xs);
   font-weight: 700;
   padding: 1px 5px;
   border-radius: var(--or-radius-full);
@@ -858,12 +848,12 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--or-text-xs);
   line-height: 1.5;
 }
 
 .cm-or-property-key {
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
   font-weight: 500;
   color: var(--or-fg-faint);
   min-width: 80px;
@@ -879,7 +869,7 @@
 .cm-or-property-val--pill {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -930,7 +920,7 @@
   justify-content: center;
   height: 1.4em;
   color: var(--or-fg-faint);
-  font-size: 13px;
+  font-size: var(--or-text-sm);
   line-height: 1;
   cursor: grab;
   opacity: 0;
@@ -979,10 +969,8 @@
 
 .cm-or-embed-title {
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
 }
 
@@ -1071,10 +1059,8 @@
   background: var(--or-panel-bg);
   color: var(--or-fg-muted);
   font-family: var(--or-ui-font);
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .cm-or-link-preview__body {
@@ -1098,7 +1084,7 @@
   background: var(--or-panel-bg);
   color: var(--or-fg-muted);
   font-family: var(--or-mono-font);
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
 }
 
 .cm-vim-panel input {
@@ -1151,7 +1137,7 @@
 .cm-or-property-drop {
   min-width: 24px;
   min-height: 24px;
-  font-size: 14px;
+  font-size: var(--or-text-md);
   line-height: 1;
 }
 
@@ -1159,7 +1145,7 @@
   min-height: 24px;
   margin-top: 2px;
   padding: 0 6px;
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
 }
 
 .cm-or-properties-card:hover .cm-or-property-drop,
@@ -1177,4 +1163,153 @@
 .cm-or-property-add:hover {
   background: var(--or-hover-bg);
   color: var(--or-fg);
+}
+
+/* Who last changed each line. No width of its own, so the column is not there
+   until there is something in it. */
+.cm-or-annotations .cm-gutterElement:has(.cm-or-annotation) {
+  width: 190px;
+  padding: 0 10px 0 4px;
+}
+
+.cm-or-annotation {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  font-family: var(--or-ui-font);
+  font-size: var(--or-text-xs);
+  color: var(--or-fg-muted);
+  white-space: nowrap;
+}
+
+.cm-or-annotation--commit {
+  cursor: pointer;
+}
+
+.cm-or-annotation--commit:hover {
+  color: var(--or-fg);
+  text-decoration: underline;
+}
+
+.cm-or-annotation__author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-or-peek {
+  box-sizing: border-box;
+  border-block: 1px solid var(--or-accent);
+  background: var(--or-panel-bg);
+  font-size: var(--or-text-sm);
+  white-space: normal;
+  cursor: default;
+}
+
+.cm-or-peek__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 2px 12px;
+  border-bottom: 1px solid var(--or-border);
+  font-family: var(--or-ui-font);
+}
+
+.cm-or-peek__title {
+  font-weight: 600;
+  color: var(--or-fg);
+}
+
+.cm-or-peek__close {
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--or-radius-xs);
+  font-family: inherit;
+  font-size: var(--or-text-xs);
+  color: var(--or-fg-muted);
+}
+
+.cm-or-peek__close:hover {
+  background: var(--or-hover-bg);
+  color: var(--or-fg);
+}
+
+/* One height whatever is in it: a block that grew as its file arrived would
+   push the code below it down the page twice. */
+.cm-or-peek__body {
+  display: flex;
+  height: 240px;
+}
+
+.cm-or-peek__text {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 4px 0;
+  background: var(--or-bg);
+  font-family: var(--or-mono-font);
+  line-height: 1.5;
+}
+
+.cm-or-peek__line {
+  display: flex;
+  min-width: max-content;
+  white-space: pre;
+}
+
+.cm-or-peek__line--target {
+  background: var(--or-accent-soft);
+}
+
+.cm-or-peek__number {
+  flex: none;
+  min-width: 44px;
+  padding-right: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--or-fg-faint);
+}
+
+.cm-or-peek__list {
+  flex: none;
+  width: min(300px, 38%);
+  overflow-y: auto;
+  padding: 4px 0;
+  border-left: 1px solid var(--or-border);
+}
+
+.cm-or-peek__file {
+  display: block;
+  padding: 4px 12px 2px;
+  font-family: var(--or-ui-font);
+  font-weight: 600;
+  color: var(--or-fg);
+}
+
+.cm-or-peek__item {
+  display: flex;
+  width: 100%;
+  min-height: 24px;
+  align-items: center;
+  font-family: var(--or-mono-font);
+  font-size: var(--or-text-xs);
+  color: var(--or-fg-muted);
+  text-align: left;
+}
+
+.cm-or-peek__item:hover {
+  background: var(--or-hover-bg);
+}
+
+.cm-or-peek__item[aria-current] {
+  background: var(--or-accent-soft);
+  color: var(--or-fg);
+}
+
+.cm-or-peek__snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

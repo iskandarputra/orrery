@@ -1,13 +1,19 @@
-import { useState, useRef, useEffect } from 'react'
 import { isHtmlFile } from '@core/html-document'
 import { basename, dirname, stem } from '@core/paths'
 import { shownViewMode } from '@core/view-mode'
+import { formatShortcut, shortcutFor } from '@shared/shortcuts'
+import { getRegistry } from '@/bootstrap'
 import { getActiveView } from '@/editor/active-view'
 import { formatAndUnwrapNote } from '@/editor/format-helpers'
 import { invoke } from '@/services/client'
-import { useEditorStats } from '@/state/editor-stats'
 import { useStore } from '@/state/store'
-import { Icon } from './Icon'
+import {
+  closeContextMenu,
+  openMenuUnder,
+  useContextMenu,
+  type MenuItem
+} from './context-menu/context-menu'
+import { Icon, type IconName } from './Icon'
 import { copyText } from '@/services/clipboard'
 
 export function HeaderBar(): React.JSX.Element | null {
@@ -22,27 +28,11 @@ export function HeaderBar(): React.JSX.Element | null {
   const setViewMode = useStore((s) => s.setViewMode)
   const htmlReading = useStore((s) => (s.activeId ? !!s.htmlReading[s.activeId] : false))
   const setHtmlReading = useStore((s) => s.setHtmlReading)
-  const sidePanel = useStore((s) => s.sidePanel)
-  const toggleSidePanel = useStore((s) => s.toggleSidePanel)
-  const toggleGraph = useStore((s) => s.toggleGraph)
   const zenMode = useStore((s) => s.zenMode)
   const toggleZenMode = useStore((s) => s.toggleZenMode)
+  const annotationsOn = useStore((st) => st.annotationsOn)
+  const toggleAnnotations = useStore((st) => st.toggleAnnotations)
   const showToast = useStore((s) => s.showToast)
-  const setDocStatsOpen = useStore((s) => s.setDocStatsOpen)
-  const stats = useEditorStats()
-
-  const [exportMenuOpen, setExportMenuOpen] = useState(false)
-  const exportMenuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent): void => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
-        setExportMenuOpen(false)
-      }
-    }
-    window.addEventListener('mousedown', onDocClick)
-    return () => window.removeEventListener('mousedown', onDocClick)
-  }, [])
 
   if (!activeId || !buffer) return null
 
@@ -71,48 +61,92 @@ export function HeaderBar(): React.JSX.Element | null {
   // has two views rather than three, and the reader keeps which one it is in
   // beside its consents to load and run things.
   const isHtml = buffer.kind === 'code' && isHtmlFile(buffer.fileName)
-  const readingTimeMin = Math.max(1, Math.ceil(stats.words / 200))
 
-  const handleExportHtml = async (): Promise<void> => {
-    setExportMenuOpen(false)
+  const exportAs = async (format: 'html' | 'pdf'): Promise<void> => {
     const view = getActiveView()
     if (!view) return
     const title = stem(buffer.fileName)
     try {
-      await invoke('export:html', { title, markdown: view.state.doc.toString() })
-      showToast(`Exported "${title}.html" successfully`, 'success')
-    } catch (err) {
-      showToast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 'error')
-    }
-  }
-
-  const handleExportPdf = async (): Promise<void> => {
-    setExportMenuOpen(false)
-    const view = getActiveView()
-    if (!view) return
-    const title = stem(buffer.fileName)
-    try {
-      await invoke('export:pdf', { title, markdown: view.state.doc.toString() })
-      showToast(`Exported "${title}.pdf" successfully`, 'success')
+      await invoke(`export:${format}`, { title, markdown: view.state.doc.toString() })
+      showToast(`Exported ${title}.${format}`, 'success')
     } catch (err) {
       showToast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, 'error')
     }
   }
 
   const handleCopyMarkdown = async (): Promise<void> => {
-    setExportMenuOpen(false)
     const view = getActiveView()
     if (!view) return
     await copyText(view.state.doc.toString())
     showToast('Markdown copied to clipboard', 'success')
   }
 
-  const handleFind = (): void => {
-    const view = getActiveView()
-    if (view) {
-      void useStore.getState().openPalette('commands')
+  /** A menu item that runs a command, showing the keys that run it too. */
+  const command = (label: string, icon: IconName, id: string): MenuItem => {
+    const keys = shortcutFor(id, useStore.getState().settings.keybindings)
+    return {
+      label,
+      icon,
+      ...(keys ? { hint: formatShortcut(keys) } : {}),
+      onSelect: () => getRegistry()?.execute(id)
     }
   }
+
+  /**
+   * What is done to this file now and then.
+   *
+   * These were eight unlabelled icons along the header, two of them the same
+   * sparkle with different meanings, and three of them second copies of a
+   * button on one of the rails.
+   */
+  const menuItems = (): MenuItem[] => [
+    ...(buffer.kind === 'markdown' || buffer.kind === 'code'
+      ? [command('Find in this file', 'search', 'find.open')]
+      : []),
+    ...(isProse
+      ? ([
+          {
+            label: 'Formatting bar',
+            icon: 'type',
+            checked: showFormattingToolbar,
+            onSelect: toggleFormattingToolbar
+          },
+          { label: 'Tidy paragraphs', icon: 'tidy', onSelect: formatAndUnwrapNote },
+          command('Version history', 'clock', 'note.history'),
+          { separator: true },
+          {
+            label: 'Export as HTML…',
+            icon: 'download',
+            onSelect: () => void exportAs('html')
+          },
+          { label: 'Export as PDF…', icon: 'download', onSelect: () => void exportAs('pdf') },
+          { label: 'Copy as markdown', icon: 'copy', onSelect: () => void handleCopyMarkdown() },
+          { separator: true }
+        ] satisfies MenuItem[])
+      : []),
+    ...(buffer.filePath && (isProse || buffer.kind === 'code')
+      ? ([
+          ...(buffer.kind === 'code'
+            ? [
+                {
+                  label: 'File annotations',
+                  icon: 'pencil' as const,
+                  checked: annotationsOn,
+                  onSelect: toggleAnnotations
+                }
+              ]
+            : []),
+          command('File history', 'git-branch', 'git.fileHistory'),
+          { separator: true }
+        ] satisfies MenuItem[])
+      : []),
+    {
+      label: 'Zen mode',
+      icon: 'maximize',
+      checked: zenMode,
+      onSelect: toggleZenMode
+    }
+  ]
 
   return (
     <header className="header-bar">
@@ -131,7 +165,6 @@ export function HeaderBar(): React.JSX.Element | null {
           {rootPath && (
             <>
               <span className="breadcrumb-vault" onClick={toggleSidebar}>
-                <Icon name="folder" size={13} />
                 <span>{basename(rootPath)}</span>
               </span>
               <span className="breadcrumb-sep">/</span>
@@ -144,7 +177,6 @@ export function HeaderBar(): React.JSX.Element | null {
             </>
           )}
           <span className="breadcrumb-file">
-            <Icon name="file-text" size={13} className="breadcrumb-file__icon" />
             <span className="breadcrumb-file__name">{buffer.fileName}</span>
             {buffer.isDirty && (
               <span className="breadcrumb-dirty" title="Unsaved changes">
@@ -155,51 +187,7 @@ export function HeaderBar(): React.JSX.Element | null {
         </div>
       </div>
 
-      {/* Center: Reading time / stats pill. Prose only — "1 min read" on a
-          JSON file is a number nobody asked for and nobody can use. */}
-      <div className="header-bar__center">
-        {isProse && (
-          <button
-            className="header-stats-pill"
-            title="Click to view detailed document statistics"
-            onClick={() => setDocStatsOpen(true)}
-          >
-            <span>{stats.words} words</span>
-            <span className="header-stats-pill__dot">·</span>
-            <span>{readingTimeMin} min read</span>
-          </button>
-        )}
-      </div>
-
-      {/* Right: Quick actions toolbar */}
       <div className="header-bar__right">
-        {/* Find in note / command palette */}
-        <button
-          className="icon-btn header-btn"
-          title="Search note or commands (Ctrl+P)"
-          onClick={handleFind}
-        >
-          <Icon name="search" size={14} />
-        </button>
-
-        {/* Beautify / Unwrap Paragraphs */}
-        <button
-          className="icon-btn header-btn"
-          title="Beautify & Unwrap Paragraphs (Ctrl+Shift+P > Unwrap)"
-          onClick={formatAndUnwrapNote}
-        >
-          <Icon name="sparkle" size={14} />
-        </button>
-
-        {/* Formatting bar toggle */}
-        <button
-          className={`icon-btn header-btn${showFormattingToolbar ? ' header-btn--active' : ''}`}
-          title="Toggle formatting ribbon"
-          onClick={toggleFormattingToolbar}
-        >
-          <Icon name="type" size={15} />
-        </button>
-
         {/* View mode segmented switcher, for this note only. Markdown only,
             since nothing else has the three modes. */}
         {isProse && (
@@ -263,68 +251,20 @@ export function HeaderBar(): React.JSX.Element | null {
           </div>
         )}
 
-        {/* Export dropdown */}
-        <div className="header-dropdown-wrapper" ref={exportMenuRef}>
-          <button
-            className={`icon-btn header-btn${exportMenuOpen ? ' header-btn--active' : ''}`}
-            title="Export / Share document"
-            onClick={() => setExportMenuOpen((o) => !o)}
-          >
-            <Icon name="download" size={15} />
-          </button>
-          {exportMenuOpen && (
-            <div className="header-dropdown-menu">
-              <button className="header-dropdown-item" onClick={() => void handleExportHtml()}>
-                <Icon name="file-text" size={14} />
-                <span>Export as HTML…</span>
-              </button>
-              <button className="header-dropdown-item" onClick={() => void handleExportPdf()}>
-                <Icon name="download" size={14} />
-                <span>Export as PDF…</span>
-              </button>
-              <div className="header-dropdown-sep" />
-              <button className="header-dropdown-item" onClick={() => void handleCopyMarkdown()}>
-                <Icon name="copy" size={14} />
-                <span>Copy Raw Markdown</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Graph view */}
         <button
-          className="icon-btn header-btn"
-          title="Open knowledge graph (Ctrl+Shift+G)"
-          onClick={toggleGraph}
+          className="icon-btn header-bar__more"
+          title="More actions"
+          aria-haspopup="menu"
+          // Kept from the window, which closes a menu on any press and would
+          // leave this one to open it straight back up.
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) =>
+            useContextMenu.getState().open
+              ? closeContextMenu()
+              : openMenuUnder(e.currentTarget, menuItems())
+          }
         >
-          <Icon name="diagram" size={15} />
-        </button>
-
-        {/* Outline panel */}
-        <button
-          className={`icon-btn header-btn${sidePanel === 'outline' ? ' header-btn--active' : ''}`}
-          title="Toggle Table of Contents / Outline (Ctrl+Shift+U)"
-          onClick={() => toggleSidePanel('outline')}
-        >
-          <Icon name="list" size={15} />
-        </button>
-
-        {/* AI Assistant */}
-        <button
-          className={`icon-btn header-btn${sidePanel === 'ai' ? ' header-btn--active' : ''}`}
-          title="AI Assistant (Ctrl+Shift+A)"
-          onClick={() => toggleSidePanel('ai')}
-        >
-          <Icon name="sparkle" size={15} />
-        </button>
-
-        {/* Zen mode */}
-        <button
-          className={`icon-btn header-btn${zenMode ? ' header-btn--active' : ''}`}
-          title={zenMode ? 'Exit Zen Mode (Esc)' : 'Zen Writing Mode'}
-          onClick={toggleZenMode}
-        >
-          <Icon name={zenMode ? 'minimize' : 'maximize'} size={14} />
+          <Icon name="more-horizontal" size={16} />
         </button>
       </div>
     </header>

@@ -78,7 +78,7 @@ test('the native tooltip is suppressed while hovering, and restored after', asyn
   // Both at once would mean the app's tooltip and then a second copy from the
   // operating system on top of it. The attribute has to come back, because it
   // is what assistive technology and half the tests read.
-  const button = page.locator('.sidebar__actions button').filter({ hasText: '' }).nth(3)
+  const button = page.locator('.sidebar__actions button').filter({ hasText: '' }).nth(2)
   const box = (await page.locator('button[title="Refresh files"]').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await expect(page.locator('.tip')).toBeVisible({ timeout: 5_000 })
@@ -99,6 +99,48 @@ test('the native tooltip is suppressed while hovering, and restored after', asyn
   // tests read.
   await expect(page.locator('button[title="Refresh files"]')).toHaveCount(1)
   expect(await button.getAttribute('aria-label')).toBeNull()
+})
+
+test('pressing a button that opens a menu does not leave its tooltip behind', async () => {
+  await page.locator('.tree-row--file', { hasText: 'Index.md' }).click()
+  const more = page.locator('.header-bar__more')
+  await expect(more).toBeVisible()
+  const box = (await more.boundingBox())!
+  await more.click()
+  await expect(page.locator('.ctx-menu')).toBeVisible()
+  // Still on the button, over its icon and off it again.
+  await page.mouse.move(box.x + 3, box.y + 3)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(500)
+  await expect(page.locator('.tip')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+})
+
+test('a menu under a button near the left edge stays inside the window', async () => {
+  // Narrow enough that the file actions drop to a line of their own, starting
+  // from the left. At the default width they are too far right to show this.
+  const width = (to: number): Promise<void> =>
+    page.evaluate(async (w) => {
+      const { sidebar } = await window.orrery.invoke('settings:get', undefined)
+      await window.orrery.invoke('settings:set', { sidebar: { ...sidebar, width: w } })
+    }, to)
+  await width(180)
+  await page.reload()
+  const more = page.locator('.sidebar__actions button[title="More file actions"]')
+  await expect(more).toBeVisible({ timeout: 15_000 })
+  await more.click()
+  const menu = page.locator('.ctx-menu')
+  await expect(menu).toBeVisible()
+  const button = (await more.boundingBox())!
+  const box = (await menu.boundingBox())!
+  // Lined up with the right of its button it would start off the window, which
+  // is what makes the next line worth checking.
+  expect(button.x + button.width - box.width).toBeLessThan(0)
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  await page.keyboard.press('Escape')
+  await width(260)
+  await page.reload()
+  await expect(more).toBeVisible({ timeout: 15_000 })
 })
 
 test('a tooltip stays on screen at the edges', async () => {

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showFiles } from './helpers'
 import { makePdf } from '../src/main/services/__fixtures__/make-pdf'
 import { makePng } from '../src/main/services/__fixtures__/make-png'
 
@@ -190,6 +190,7 @@ test('vault search finds words that only exist inside a PDF', async () => {
 
   await hit.locator('.result-snippet').first().click()
   await expect(page.locator('.pdfv__page-input')).toHaveValue('2', { timeout: 15_000 })
+  await showFiles(page)
 })
 
 test('a link can point at a page, and lands on it', async () => {

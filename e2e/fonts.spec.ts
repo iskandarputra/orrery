@@ -75,7 +75,7 @@ test('it leads the mono token, so code inherits it', async () => {
   const stack = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--or-mono-font')
   )
-  expect(stack.replace(/\s+/g, ' ').trim().startsWith(`'${MESLO}'`)).toBe(true)
+  expect(stack.replace(/\s+/g, ' ').trim().replaceAll('"', "'").startsWith(`'${MESLO}'`)).toBe(true)
 })
 
 test('inline code in the editor is drawn in it', async () => {

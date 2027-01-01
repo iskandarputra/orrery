@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import { invoke } from '@/services/client'
-import { allServers } from '@core/lsp-servers'
+import { allServers, type ServerSource, type ServerSpec } from '@core/lsp-servers'
 import { SettingRow } from '../controls'
 
-/**
- * Language servers, and whether this machine has them.
- *
- * Servers are found on PATH rather than bundled — bundling one would add tens
- * of megabytes to every install and still cover only a single language family.
- * The cost of that choice is that a language with nothing installed does
- * nothing at all, so this is where it says so, with the command that fixes it.
- */
+const DESCRIPTION: Record<ServerSource, (server: ServerSpec) => string> = {
+  included: () => 'Comes with Orrery',
+  installed: (server) => `Yours: ${server.command}`,
+  missing: (server) => `To get it, run: ${server.install}`
+}
+const LABEL: Record<ServerSource, string> = {
+  included: 'Included',
+  installed: 'Installed',
+  missing: 'Missing'
+}
+
+/** Language servers, where each comes from, and how to get the ones that are not here. */
 export function LanguageServersSection(): React.JSX.Element {
-  const [installed, setInstalled] = useState<Record<string, boolean> | null>(null)
+  const [installed, setInstalled] = useState<Record<string, ServerSource> | null>(null)
   /** Bumped to ask again; the lookup itself belongs in an effect, not a click. */
   const [attempt, setAttempt] = useState(0)
 
@@ -35,31 +39,25 @@ export function LanguageServersSection(): React.JSX.Element {
     <>
       <h3 className="set-group">Language servers</h3>
       <p className="set-note">
-        Orrery talks to language servers already installed on this machine; it does not bundle them.
-        A language with no server still gets syntax highlighting, brackets and folding — it just
-        gets no diagnostics.
+        These answer questions about code: errors, completion, definitions and references. Most come
+        with Orrery. Rust, Go and C use the one from their own toolchain, and one you have installed
+        yourself is used before the one included here.
       </p>
       {allServers().map((server) => {
-        const state = installed?.[server.languageId]
+        const source = installed?.[server.id]
         return (
           <SettingRow
-            key={server.languageId}
+            key={server.id}
             label={server.label}
-            description={
-              state === true
-                ? `Found: ${server.command}`
-                : state === false
-                  ? `Not installed — ${server.install}`
-                  : 'Checking…'
-            }
+            description={source ? DESCRIPTION[source](server) : 'Checking…'}
           >
-            <span className={`lsp-pill${state ? ' lsp-pill--on' : ''}`}>
-              {state === undefined ? '…' : state ? 'Detected' : 'Missing'}
+            <span className={`lsp-pill${source && source !== 'missing' ? ' lsp-pill--on' : ''}`}>
+              {source ? LABEL[source] : '…'}
             </span>
           </SettingRow>
         )
       })}
-      <SettingRow label="Re-check" description="Look for servers on PATH again">
+      <SettingRow label="Re-check" description="After installing one, look again">
         <button className="btn" onClick={refresh}>
           Re-check
         </button>

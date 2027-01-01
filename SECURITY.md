@@ -44,6 +44,8 @@ from anywhere, so what is _inside_ a file is never allowed to act:
   `http(s)` link is handed to the operating system instead of being followed.
 - A PDF's own JavaScript is never executed (`isEvalSupported: false`,
   `enableXfa: false`). Forms still fill in; only their scripting is absent.
+- The interface itself is served over `orrery-app://`, which answers for the
+  built renderer's own files and returns a 404 for anything outside them.
 - Local files reach the renderer over a read-only `orrery-asset://` protocol
   rather than by disabling `webSecurity`.
 
@@ -90,6 +92,24 @@ are worth stating.
   path, or climbing out with `..`, gets a 404 indistinguishable from a missing
   file.
 - Forms, downloads, popups, navigation and nested frames are all refused.
+
+### Language servers
+
+Opening a source file starts a program that reads it and the project round it.
+
+- **The TypeScript server never runs the project's own TypeScript.** Its default
+  is to start the copy in the folder's `node_modules`, which makes looking at a
+  file in a cloned repository enough to run a program from it. It is given the
+  copy that ships with Orrery. Plugins named in a `tsconfig.json` do not load.
+- **Nothing is fetched for a file.** JSON and YAML name their schema by address,
+  and both servers would go and get it. They are told to ask Orrery, which
+  refuses. Downloading types in the background is off too.
+- **`rust-analyzer` is the exception**, and it is yours, not ours: it runs a
+  project's build scripts and macros, as `cargo build` does. Do not open a Rust
+  project you would not build.
+
+`src/main/services/lsp-packaged.test.ts` plants a program and a schema address
+and checks that neither is touched.
 
 **Trusted by your decision: MCP servers, and the terminal.** An MCP server you
 add is a program you have chosen to run, and tool calls that reach outside the

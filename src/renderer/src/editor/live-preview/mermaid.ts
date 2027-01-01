@@ -91,7 +91,15 @@ export async function renderMermaidToString(
     if (queued) return queued
     try {
       const { default: mermaid } = await import('mermaid')
-      mermaid.initialize({ startOnLoad: false, theme })
+      mermaid.initialize({
+        startOnLoad: false,
+        theme,
+        // Mermaid 12 redraws every diagram in a new style with a new layout.
+        // These keep the ones people already have as they were. Not `dagre`
+        // for a mindmap: asked for by name, it turns the map into a tree.
+        look: 'classic',
+        layout: /^\s*mindmap\b/m.test(code) ? 'cose-bilkent' : 'dagre'
+      })
       const { svg } = await mermaid.render(`or-mermaid-${++seq}`, code)
       return remember(key, { svg })
     } catch (err) {

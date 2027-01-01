@@ -1,28 +1,34 @@
 import { useCallback, useRef } from 'react'
 import { basename } from '@core/paths'
 import { useStore } from '@/state/store'
+import { BookmarksBody } from './BookmarksPanel'
+import {
+  closeContextMenu,
+  openMenuUnder,
+  useContextMenu,
+  type MenuItem
+} from './context-menu/context-menu'
 import { FileTree } from './FileTree'
 import { Icon } from './Icon'
+import { SearchBody } from './SearchPanel'
 import { SourceControlPanel } from './SourceControlPanel'
 
 /** Empty-workspace state: open a folder, or jump back to a recent one. */
 function SidebarEmpty(): React.JSX.Element {
   const openFolder = useStore((s) => s.openFolder)
   const recentFolders = useStore((s) => s.settings.recentFolders)
+  const hasTabs = useStore((s) => s.tabOrder.length > 0)
   return (
     <div className="sidebar__empty">
-      <div className="sidebar__empty-icon-wrap">
-        <Icon name="folder-open" size={32} className="sidebar__empty-icon" />
-      </div>
-      <h3 className="sidebar__empty-title">No Folder Open</h3>
-      <p className="sidebar__empty-desc">Open a folder to browse and edit your markdown notes.</p>
+      <h3 className="sidebar__empty-title">No folder open</h3>
+      <p className="sidebar__empty-desc">Open one to see its files here.</p>
       <button className="btn btn--primary" onClick={() => void openFolder()}>
-        <Icon name="folder" size={14} />
-        Open Folder
+        Open folder
       </button>
-      {recentFolders.length > 0 && (
+      {/* The welcome page lists these too, so only when it is not showing. */}
+      {hasTabs && recentFolders.length > 0 && (
         <div className="sidebar__recent">
-          <span className="sidebar__recent-title">Recent Folders</span>
+          <span className="sidebar__recent-title">Recent</span>
           {recentFolders.slice(0, 6).map((path) => (
             <button
               key={path}
@@ -64,24 +70,47 @@ function FilesView(): React.JSX.Element {
   const filter = useStore((s) => s.fileTreeFilter)
   const setFilter = useStore((s) => s.setFileTreeFilter)
 
+  /**
+   * The setting decides what a read returns, so the tree has to be read again;
+   * changing it without that leaves the menu ticked over a listing it did not
+   * change.
+   */
+  const show = (part: Partial<typeof sidebar>): void => {
+    updateSettings({ sidebar: { ...sidebar, ...part } })
+    void refreshTree()
+  }
+
+  const moreItems = (): MenuItem[] => [
+    { label: 'Collapse all folders', icon: 'collapse-all', onSelect: collapseAllDirs },
+    { separator: true },
+    // Both on by default: a vault is somebody's own folder, and a tree that
+    // quietly leaves parts of it out is one you cannot trust to be the folder.
+    {
+      label: 'Show dotfiles',
+      checked: sidebar.showHidden,
+      onSelect: () => show({ showHidden: !sidebar.showHidden })
+    },
+    {
+      label: 'Show git-ignored files',
+      checked: sidebar.showIgnored,
+      onSelect: () => show({ showIgnored: !sidebar.showIgnored })
+    },
+    { separator: true },
+    { label: 'Open another folder…', icon: 'folder-open', onSelect: () => void openFolder() }
+  ]
+
   return (
     <>
       <div className="sidebar__header">
         <div className="sidebar__header-top">
           <div className="sidebar__workspace-info">
-            <span className="sidebar__eyebrow">Workspace</span>
             <div className="sidebar__title-row">
               <span
                 className={`sidebar__title${rootPath ? '' : ' sidebar__title--empty'}`}
-                title={rootPath ?? undefined}
+                title={rootPath ? `${rootPath} (${noteIndex.length} notes)` : undefined}
               >
-                {rootPath ? basename(rootPath) : 'No folder open'}
+                {rootPath ? basename(rootPath) : 'Files'}
               </span>
-              {rootPath && noteIndex.length > 0 && (
-                <span className="sidebar__count-badge" title={`${noteIndex.length} notes in vault`}>
-                  {noteIndex.length}
-                </span>
-              )}
             </div>
           </div>
           <div className="sidebar__actions">
@@ -101,38 +130,6 @@ function FilesView(): React.JSX.Element {
                 >
                   <Icon name="folder-plus" size={14} />
                 </button>
-                <button className="icon-btn" title="Collapse all folders" onClick={collapseAllDirs}>
-                  <Icon name="collapse-all" size={14} />
-                </button>
-                {/* Both on by default: a vault is somebody's own folder, and a
-                    tree that quietly leaves parts of it out is one you cannot
-                    trust to be the folder. Pressed state says which way round
-                    it currently is, since the icon alone cannot. */}
-                <button
-                  className={`icon-btn${sidebar.showHidden ? ' icon-btn--active' : ''}`}
-                  aria-pressed={sidebar.showHidden}
-                  title={sidebar.showHidden ? 'Hide dotfiles' : 'Show dotfiles'}
-                  onClick={() => {
-                    updateSettings({ sidebar: { ...sidebar, showHidden: !sidebar.showHidden } })
-                    // The setting decides what a read returns, so the tree has
-                    // to be read again; changing it without this leaves the
-                    // button looking pressed over the listing it did not change.
-                    void refreshTree()
-                  }}
-                >
-                  <Icon name="eye" size={14} />
-                </button>
-                <button
-                  className={`icon-btn${sidebar.showIgnored ? ' icon-btn--active' : ''}`}
-                  aria-pressed={sidebar.showIgnored}
-                  title={sidebar.showIgnored ? 'Hide git-ignored files' : 'Show git-ignored files'}
-                  onClick={() => {
-                    updateSettings({ sidebar: { ...sidebar, showIgnored: !sidebar.showIgnored } })
-                    void refreshTree()
-                  }}
-                >
-                  <Icon name="git-branch" size={14} />
-                </button>
                 <button
                   className="icon-btn"
                   title="Refresh files"
@@ -140,11 +137,21 @@ function FilesView(): React.JSX.Element {
                 >
                   <Icon name="refresh" size={14} />
                 </button>
+                <button
+                  className="icon-btn"
+                  title="More file actions"
+                  aria-haspopup="menu"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) =>
+                    useContextMenu.getState().open
+                      ? closeContextMenu()
+                      : openMenuUnder(e.currentTarget, moreItems())
+                  }
+                >
+                  <Icon name="more-horizontal" size={14} />
+                </button>
               </>
             )}
-            <button className="icon-btn" title="Open folder…" onClick={() => void openFolder()}>
-              <Icon name="folder" size={14} />
-            </button>
           </div>
         </div>
 
@@ -155,7 +162,7 @@ function FilesView(): React.JSX.Element {
             <input
               type="text"
               className="sidebar__filter-input"
-              placeholder="Filter notes…"
+              placeholder="Filter files"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               onKeyDown={(e) => {
@@ -176,6 +183,24 @@ function FilesView(): React.JSX.Element {
       </div>
 
       <div className="sidebar__scroll">{rootPath ? <FileTree /> : <SidebarEmpty />}</div>
+    </>
+  )
+}
+
+/** A view that is only its name and its content. */
+function PlainView({
+  title,
+  children
+}: {
+  title: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <>
+      <div className="sidebar__header sidebar__header--plain">
+        <span className="sidebar__title">{title}</span>
+      </div>
+      <div className="sidebar__scroll">{children}</div>
     </>
   )
 }
@@ -237,7 +262,18 @@ export function Sidebar(): React.JSX.Element | null {
 
   return (
     <aside className="sidebar" ref={asideRef} style={{ width }}>
-      {view === 'git' ? <SourceControlPanel /> : <FilesView />}
+      {view === 'files' && <FilesView />}
+      {view === 'git' && <SourceControlPanel />}
+      {view === 'search' && (
+        <PlainView title="Search">
+          <SearchBody />
+        </PlainView>
+      )}
+      {view === 'bookmarks' && (
+        <PlainView title="Bookmarks">
+          <BookmarksBody />
+        </PlainView>
+      )}
       <div className="sidebar__resizer" onMouseDown={startResize} />
     </aside>
   )

@@ -119,6 +119,29 @@ describe.skipIf(!existsSync(BINARY))('search: Rust sidecar vs TypeScript', () =>
     await bothAgree('need(le|les)', true)
   })
 
+  it('agrees on patterns only JavaScript can run, or reads differently', async () => {
+    // Each of these found nothing, or something else, while the sidecar was
+    // trusted with every regex.
+    expect((await bothAgree('need(?=le)', true)).length).toBeGreaterThan(5)
+    expect((await bothAgree('(e)\\1dle', true)).length).toBeGreaterThan(5)
+    await bothAgree('caf\\w', true)
+    await bothAgree('\\bneedle\\b', true)
+  })
+
+  it('agrees on where a word ends beside an accent', async () => {
+    expect((await bothAgree('caf', false, false, { wholeWord: true })).length).toBe(1)
+  })
+
+  it('agrees on a file with a byte that is not UTF-8', async () => {
+    writeFileSync(join(vault, 'latin1.md'), Buffer.from('latinword caf\xe9', 'latin1'))
+    expect((await bothAgree('latinword')).length).toBe(1)
+  })
+
+  it('agrees on excluding a folder by name', async () => {
+    await bothAgree('needle', false, false, { exclude: 'nested/' })
+    await bothAgree('needle', false, false, { exclude: 'nested/deep/**' })
+  })
+
   it('agrees that an invalid regex yields nothing', async () => {
     expect(await bothAgree('(unclosed', true)).toEqual([])
   })

@@ -461,6 +461,8 @@ test('cannot walk out even knowing which preview it is', async () => {
   await openFile('nosy.html')
   await read('Nosy')
   await runScripts()
+  // The frame is rebuilt to run them, and the bar says so before it has been.
+  await expect(rendered().locator('body')).toHaveAttribute('data-ran', 'yes', { timeout: 20_000 })
 
   const secret = join(outside, 'secret.png')
   const loaded = await rendered()

@@ -122,7 +122,7 @@ export function McpSamplingModal(): React.JSX.Element | null {
         aria-label="A server wants to use your model"
       >
         <header className="mcp-approve__head">
-          <Icon name="sparkle" size={18} className="mcp-approve__icon" />
+          <Icon name="chat" size={18} className="mcp-approve__icon" />
           <div>
             <h2 className="mcp-approve__title">
               <strong>{payload.serverName}</strong> wants to use your model
@@ -200,7 +200,7 @@ export function McpPromptModal(): React.JSX.Element | null {
     <div className="modal-backdrop modal-backdrop--top">
       <div className="mcp-approve" role="dialog" aria-modal="true" aria-label="Prompt arguments">
         <header className="mcp-approve__head">
-          <Icon name="sparkle" size={18} className="mcp-approve__icon" />
+          <Icon name="chat" size={18} className="mcp-approve__icon" />
           <div>
             <h2 className="mcp-approve__title">{pending.prompt.title || pending.prompt.name}</h2>
             <p className="mcp-approve__server">

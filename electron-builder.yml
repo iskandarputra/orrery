@@ -20,6 +20,10 @@ files:
   - '!node_modules/@tesseract.js-data/**'
   - '!node_modules/pdfjs-dist/{web,build,image_decoders,iccs,types}/**'
 asar: true
+# Pyright says nothing at all when it is started from inside the archive. It
+# needs no other package, so it can sit beside it. See services/lsp-locate.ts.
+asarUnpack:
+  - node_modules/pyright/**
 # The sidecar is an executable, so it cannot live inside the asar — it is copied
 # alongside it and found through process.resourcesPath. Absent when the Rust
 # toolchain was not available at build time; the app falls back to TypeScript.

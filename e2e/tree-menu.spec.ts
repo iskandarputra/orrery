@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showFiles } from './helpers'
 
 /**
  * The file tree's context menu, as VS Code's explorer has taught everyone to
@@ -59,16 +59,16 @@ test('a folder offers what the explorer in VS Code does, in that order', async (
   await expect(menu()).toBeVisible()
   const labels = await menu().getByRole('menuitem').allTextContents()
   expect(labels.map((l) => l.trim())).toEqual([
-    'New File',
-    'New Folder',
-    'Reveal in File Manager',
-    'Open in Integrated Terminal',
-    'Find in Folder…',
+    'New file',
+    'New folder',
+    'Reveal in file manager',
+    'Open in integrated terminal',
+    'Find in folder…',
     'Cut',
     'Copy',
     'Paste',
-    'Copy Path',
-    'Copy Relative Path',
+    'Copy path',
+    'Copy relative path',
     'Rename',
     'Delete'
   ])
@@ -80,7 +80,7 @@ test('a folder offers what the explorer in VS Code does, in that order', async (
 test('Copy Relative Path gives the path from the vault', async () => {
   await dirRow('deep').click()
   await fileRow('inside.md').click({ button: 'right' })
-  await item('Copy Relative Path').click()
+  await item('Copy relative path').click()
   const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(copied).toBe('deep/inside.md')
   await dirRow('deep').click()
@@ -88,7 +88,7 @@ test('Copy Relative Path gives the path from the vault', async () => {
 
 test('Find in Folder searches that folder and nothing beside it', async () => {
   await dirRow('deep').click({ button: 'right' })
-  await item('Find in Folder…').click()
+  await item('Find in folder…').click()
   const include = page.locator('.gsearch__filter-input').first()
   await expect(include).toHaveValue('deep/**', { timeout: 10_000 })
   // Ready for the query without a click.
@@ -101,8 +101,10 @@ test('Find in Folder searches that folder and nothing beside it', async () => {
 })
 
 test('Open in Integrated Terminal starts the shell in that folder', async () => {
+  // Find in Folder left the sidebar on the search it ran.
+  await showFiles(page)
   await dirRow('deep').click({ button: 'right' })
-  await item('Open in Integrated Terminal').click()
+  await item('Open in integrated terminal').click()
   await expect(page.locator('.term-panel')).toBeVisible({ timeout: 15_000 })
   await runInTerminal('pwd; echo marker-one', 'marker-one')
   expect(await screen()).toContain(join(vault, 'deep'))
@@ -118,7 +120,7 @@ test('a shell running something is not replaced without asking', async () => {
     void dialog.dismiss()
   })
   await dirRow('dest').click({ button: 'right' })
-  await item('Open in Integrated Terminal').click()
+  await item('Open in integrated terminal').click()
   await expect.poll(() => asked.length, { timeout: 10_000 }).toBe(1)
   expect(asked[0]).toContain('still running')
   // Interrupted by hand, and still in the folder it was in.
@@ -134,7 +136,7 @@ test('a shell running something is not replaced without asking', async () => {
     void dialog.dismiss()
   })
   await dirRow('dest').click({ button: 'right' })
-  await item('Open in Integrated Terminal').click()
+  await item('Open in integrated terminal').click()
   await expect.poll(screen, { timeout: 20_000 }).not.toContain('marker-two')
   await runInTerminal('pwd; echo marker-three', 'marker-three')
   expect(await screen()).toContain(join(vault, 'dest'))
@@ -185,7 +187,7 @@ test('copy and paste twice makes two copies and never touches the original', asy
   expect(below.y).toBeGreaterThan(lastRow.y + lastRow.height)
   const pasteIntoVault = async (): Promise<void> => {
     await page.mouse.click(below.x, below.y, { button: 'right' })
-    await expect(item('New Folder')).toBeVisible()
+    await expect(item('New folder')).toBeVisible()
     await expect(item('Rename')).toHaveCount(0)
     await item('Paste').click()
   }

@@ -99,6 +99,12 @@ test('a .excalidraw file opens as a drawing, not as its JSON', async () => {
   // The surface, not a text editor showing the file's source.
   await expect(page.locator('.excalidraw canvas').first()).toBeVisible()
   await expect(page.locator('.editor-pane .cm-content')).toBeHidden()
+
+  // And unedited. Nothing in this file has the `index` Excalidraw adds to each
+  // element on the way in, which is how every generated drawing arrives. The
+  // wait is for the write-back that would have followed.
+  await page.waitForTimeout(1200)
+  await expect(page.locator('.tab--active .tab__dirty-dot')).toHaveCount(0)
 })
 
 test('it draws with no network, from the fonts in the bundle', async () => {
@@ -201,11 +207,11 @@ test('the header offers no prose controls over a drawing', async () => {
   // changes a setting that does nothing here, and whichever looks active is
   // describing some other document.
   await expect(page.locator('.header-viewmode')).toBeHidden()
-  await expect(page.locator('.header-stats-pill')).toBeHidden()
+  await expect(page.locator('.status-bar__stats-btn')).toBeHidden()
 
   // Still there for a note, so this hid the right thing.
   await page.locator('.tree-row--file', { hasText: 'Note.md' }).click()
   await expect(page.locator('.editor-pane .cm-content')).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.header-viewmode')).toBeVisible()
-  await expect(page.locator('.header-stats-pill')).toBeVisible()
+  await expect(page.locator('.status-bar__stats-btn')).toBeVisible()
 })

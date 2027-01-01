@@ -28,7 +28,7 @@ async function recentMenu(): Promise<string[]> {
     const file = Menu.getApplicationMenu()?.items.find(
       (item) => item.label.replace('&', '') === 'File'
     )
-    const recent = file?.submenu?.items.find((item) => item.label === 'Open Recent')
+    const recent = file?.submenu?.items.find((item) => item.label === 'Open recent')
     return (recent?.submenu?.items ?? []).map((item) => item.label)
   })
 }
@@ -92,7 +92,7 @@ test('Ctrl+Enter reopens it beside what is already there', async () => {
 
 test('the File menu carries the same list', async () => {
   const labels = await recentMenu()
-  expect(labels[0]).toBe('Open Recent…')
+  expect(labels[0]).toBe('Open recent…')
   expect(labels).toContain('Files')
   expect(labels).toContain('Folders')
   // Shortened for a menu, and the newest is at the top of its group.

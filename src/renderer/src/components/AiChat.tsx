@@ -173,14 +173,11 @@ export function AiChatBody(): React.JSX.Element {
   if (provider === 'none') {
     return (
       <div className="rpanel-empty">
-        <div className="rpanel-empty__icon-wrap">
-          <Icon name="sparkle" size={28} className="rpanel-empty__icon" />
-        </div>
-        <h3>AI Vault Assistant</h3>
-        <p>Chat with your vault — answers grounded in your notes with cited sources.</p>
+        <h3>Ask about your notes</h3>
+        <p>Answers say which notes they came from. Choose a provider to start.</p>
         <button className="btn btn--primary" onClick={() => openSettings('ai')}>
           <Icon name="gear" size={14} />
-          Configure AI Provider
+          Choose a provider
         </button>
       </div>
     )
@@ -190,7 +187,7 @@ export function AiChatBody(): React.JSX.Element {
     <div className="aichat">
       <div className="aichat__header-info">
         <span className="aichat__provider-badge">
-          <Icon name="sparkle" size={12} />
+          <Icon name="chat" size={12} />
           <span>{providerLabel}</span>
         </span>
         {turns.length > 0 && (

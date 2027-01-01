@@ -1,3 +1,4 @@
+import { shortcutFor } from '@shared/shortcuts'
 import {
   app,
   BrowserWindow,
@@ -34,7 +35,7 @@ export function buildAppMenu(
 ): void {
   const isMac = process.platform === 'darwin'
   /** User override or the shipped default accelerator. */
-  const acc = (commandId: string, dflt?: string): string | undefined => bindings[commandId] || dflt
+  const acc = (commandId: string): string | undefined => shortcutFor(commandId, bindings)
 
   const template: MenuItemConstructorOptions[] = [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
@@ -42,44 +43,44 @@ export function buildAppMenu(
       label: '&File',
       submenu: [
         {
-          label: 'New File',
-          accelerator: acc('file.new', 'CmdOrCtrl+N'),
+          label: 'New file',
+          accelerator: acc('file.new'),
           click: dispatch('file.new')
         },
         {
-          label: 'Quick Open…',
-          accelerator: acc('app.quickOpen', 'CmdOrCtrl+P'),
+          label: 'Quick open…',
+          accelerator: acc('app.quickOpen'),
           click: dispatch('app.quickOpen')
         },
         {
-          label: 'Command Palette…',
-          accelerator: acc('app.commandPalette', 'CmdOrCtrl+Shift+P'),
+          label: 'Command palette…',
+          accelerator: acc('app.commandPalette'),
           click: dispatch('app.commandPalette')
         },
         { type: 'separator' },
         {
-          label: 'Open File…',
-          accelerator: acc('file.open', 'CmdOrCtrl+O'),
+          label: 'Open file…',
+          accelerator: acc('file.open'),
           click: dispatch('file.open')
         },
         {
-          label: 'Open Folder…',
-          accelerator: acc('workspace.openFolder', 'CmdOrCtrl+Shift+O'),
+          label: 'Open folder…',
+          accelerator: acc('workspace.openFolder'),
           click: dispatch('workspace.openFolder')
         },
         {
-          label: 'Open Recent',
-          submenu: recentSubmenu(recent, acc('file.openRecent', 'CmdOrCtrl+Shift+R'))
+          label: 'Open recent',
+          submenu: recentSubmenu(recent, acc('file.openRecent'))
         },
         { type: 'separator' },
         {
           label: 'Save',
-          accelerator: acc('file.save', 'CmdOrCtrl+S'),
+          accelerator: acc('file.save'),
           click: dispatch('file.save')
         },
         {
-          label: 'Save As…',
-          accelerator: acc('file.saveAs', 'CmdOrCtrl+Shift+S'),
+          label: 'Save as…',
+          accelerator: acc('file.saveAs'),
           click: dispatch('file.saveAs')
         },
         { type: 'separator' },
@@ -95,14 +96,14 @@ export function buildAppMenu(
         { label: 'Print…', click: dispatch('file.print') },
         { type: 'separator' },
         {
-          label: 'Preferences…',
-          accelerator: acc('app.openSettings', 'CmdOrCtrl+,'),
+          label: 'Settings…',
+          accelerator: acc('app.openSettings'),
           click: dispatch('app.openSettings')
         },
         { type: 'separator' },
         {
-          label: 'Close Tab',
-          accelerator: acc('tab.close', 'CmdOrCtrl+W'),
+          label: 'Close tab',
+          accelerator: acc('tab.close'),
           click: dispatch('tab.close')
         },
         ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
@@ -120,25 +121,25 @@ export function buildAppMenu(
         { role: 'selectAll' },
         { type: 'separator' },
         {
-          label: 'Highlight Selection',
-          accelerator: acc('format.highlight', 'CmdOrCtrl+Shift+H'),
+          label: 'Highlight selection',
+          accelerator: acc('format.highlight'),
           click: dispatch('format.highlight')
         },
-        { label: 'Unwrap Hard-Wrapped Paragraphs', click: dispatch('format.unwrapParagraphs') },
+        { label: 'Unwrap hard-wrapped paragraphs', click: dispatch('format.unwrapParagraphs') },
         {
-          label: 'Extract Selection to Note',
-          accelerator: acc('note.extractSelection', 'CmdOrCtrl+Alt+N'),
+          label: 'Extract selection to note',
+          accelerator: acc('note.extractSelection'),
           click: dispatch('note.extractSelection')
         },
         { type: 'separator' },
         {
           label: 'Find',
-          accelerator: acc('find.open', 'CmdOrCtrl+F'),
+          accelerator: acc('find.open'),
           click: dispatch('find.open')
         },
         {
           label: 'Replace',
-          accelerator: acc('find.replace', 'CmdOrCtrl+H'),
+          accelerator: acc('find.replace'),
           click: dispatch('find.replace')
         }
       ]
@@ -147,38 +148,38 @@ export function buildAppMenu(
       label: '&View',
       submenu: [
         {
-          label: 'Toggle Sidebar',
-          accelerator: acc('view.toggleSidebar', 'CmdOrCtrl+B'),
+          label: 'Toggle sidebar',
+          accelerator: acc('view.toggleSidebar'),
           click: dispatch('view.toggleSidebar')
         },
         {
-          label: 'Toggle Terminal',
+          label: 'Toggle terminal',
           // The shortcut every editor uses for this, so muscle memory works.
-          accelerator: acc('view.toggleTerminal', 'CmdOrCtrl+`'),
+          accelerator: acc('view.toggleTerminal'),
           click: dispatch('view.toggleTerminal')
         },
         {
-          label: 'View Mode',
+          label: 'View mode',
           submenu: [
             {
               label: 'Edit (source)',
-              accelerator: acc('view.modeEdit', 'CmdOrCtrl+Shift+1'),
+              accelerator: acc('view.modeEdit'),
               click: dispatch('view.modeEdit')
             },
             {
               label: 'Hybrid (live preview)',
-              accelerator: acc('view.modeHybrid', 'CmdOrCtrl+Shift+2'),
+              accelerator: acc('view.modeHybrid'),
               click: dispatch('view.modeHybrid')
             },
             {
               label: 'Reading (view only)',
-              accelerator: acc('view.modeReading', 'CmdOrCtrl+Shift+3'),
+              accelerator: acc('view.modeReading'),
               click: dispatch('view.modeReading')
             },
             { type: 'separator' },
             {
-              label: 'Cycle View Mode',
-              accelerator: acc('view.cycleViewMode', 'CmdOrCtrl+/'),
+              label: 'Cycle view mode',
+              accelerator: acc('view.cycleViewMode'),
               click: dispatch('view.cycleViewMode')
             },
             { type: 'separator' },
@@ -186,44 +187,44 @@ export function buildAppMenu(
               // The three above are about a note. This one is about an HTML
               // file, which has a source and a rendered page of its own — the
               // shortcut editors use for exactly this.
-              label: 'Toggle HTML Preview',
-              accelerator: acc('view.toggleHtmlPreview', 'CmdOrCtrl+Shift+V'),
+              label: 'Toggle HTML preview',
+              accelerator: acc('view.toggleHtmlPreview'),
               click: dispatch('view.toggleHtmlPreview')
             }
           ]
         },
-        { label: 'Typewriter Mode', click: dispatch('view.toggleTypewriter') },
-        { label: 'Focus Mode', click: dispatch('view.toggleFocusMode') },
-        { label: 'Reflow Paragraphs', click: dispatch('view.toggleReflow') },
+        { label: 'Typewriter mode', click: dispatch('view.toggleTypewriter') },
+        { label: 'Focus mode', click: dispatch('view.toggleFocusMode') },
+        { label: 'Reflow paragraphs', click: dispatch('view.toggleReflow') },
         // The status bar carries this too, but only over a code file, which is
         // the only place it does anything. Here as well so it can be found by
         // somebody reading the menus rather than the bar. Whether there is a
         // minimap at all stays in Settings; this is how big it is.
-        { label: 'Collapse Minimap', click: dispatch('view.toggleMinimap') },
+        { label: 'Collapse minimap', click: dispatch('view.toggleMinimap') },
         { type: 'separator' },
         {
-          label: 'Toggle Backlinks',
-          accelerator: acc('view.toggleBacklinks', 'CmdOrCtrl+Shift+B'),
+          label: 'Toggle backlinks',
+          accelerator: acc('view.toggleBacklinks'),
           click: dispatch('view.toggleBacklinks')
         },
         {
-          label: 'Toggle Outline',
-          accelerator: acc('view.toggleOutline', 'CmdOrCtrl+Shift+U'),
+          label: 'Toggle outline',
+          accelerator: acc('view.toggleOutline'),
           click: dispatch('view.toggleOutline')
         },
         {
-          label: 'Search in Workspace',
-          accelerator: acc('view.toggleSearch', 'CmdOrCtrl+Shift+F'),
+          label: 'Search in workspace',
+          accelerator: acc('view.toggleSearch'),
           click: dispatch('view.toggleSearch')
         },
         {
-          label: 'AI Chat',
-          accelerator: acc('ai.openChat', 'CmdOrCtrl+Shift+A'),
+          label: 'AI chat',
+          accelerator: acc('ai.openChat'),
           click: dispatch('ai.openChat')
         },
         {
-          label: 'Graph View',
-          accelerator: acc('view.toggleGraph', 'CmdOrCtrl+Shift+G'),
+          label: 'Graph view',
+          accelerator: acc('view.toggleGraph'),
           click: dispatch('view.toggleGraph')
         },
         { type: 'separator' },
@@ -232,51 +233,51 @@ export function buildAppMenu(
           submenu: [
             { label: 'Light', click: dispatch('view.themeLight') },
             { label: 'Dark', click: dispatch('view.themeDark') },
-            { label: 'Follow System', click: dispatch('view.themeSystem') }
+            { label: 'Follow system', click: dispatch('view.themeSystem') }
           ]
         },
         { type: 'separator' },
         {
-          label: 'Split Editor',
-          accelerator: acc('view.toggleSplit', 'CmdOrCtrl+\\'),
+          label: 'Split editor',
+          accelerator: acc('view.toggleSplit'),
           click: dispatch('view.toggleSplit')
         },
         {
-          label: 'Split Right',
-          accelerator: acc('view.splitRight', 'CmdOrCtrl+Shift+\\'),
+          label: 'Split right',
+          accelerator: acc('view.splitRight'),
           click: dispatch('view.splitRight')
         },
         {
-          label: 'Close Pane',
+          label: 'Close pane',
           click: dispatch('view.closePane')
         },
         {
-          label: 'Widen Pane',
-          accelerator: acc('view.widenPane', 'CmdOrCtrl+Alt+Right'),
+          label: 'Widen pane',
+          accelerator: acc('view.widenPane'),
           click: dispatch('view.widenPane')
         },
         {
-          label: 'Narrow Pane',
-          accelerator: acc('view.narrowPane', 'CmdOrCtrl+Alt+Left'),
+          label: 'Narrow pane',
+          accelerator: acc('view.narrowPane'),
           click: dispatch('view.narrowPane')
         },
         {
-          label: 'Even Out Pane Widths',
+          label: 'Even out pane widths',
           click: dispatch('view.equalPanes')
         },
         {
-          label: 'Focus Next Pane',
-          accelerator: acc('view.focusNextPane', 'CmdOrCtrl+Alt+\\'),
+          label: 'Focus next pane',
+          accelerator: acc('view.focusNextPane'),
           click: dispatch('view.focusNextPane')
         },
         { type: 'separator' },
         {
           label: 'Workspaces…',
-          accelerator: acc('view.workspaces', 'CmdOrCtrl+Alt+W'),
+          accelerator: acc('view.workspaces'),
           click: dispatch('view.workspaces')
         },
         {
-          label: 'Delete Workspace…',
+          label: 'Delete workspace…',
           click: dispatch('view.deleteWorkspace')
         },
         { type: 'separator' },
@@ -284,18 +285,18 @@ export function buildAppMenu(
         // accelerator matches one spelling of "plus" out of the three a
         // keyboard offers. `before-input-event` in windows.ts catches the rest.
         {
-          label: 'Zoom In',
-          accelerator: acc('view.zoomIn', 'CmdOrCtrl+Plus'),
+          label: 'Zoom in',
+          accelerator: acc('view.zoomIn'),
           click: dispatch('view.zoomIn')
         },
         {
-          label: 'Zoom Out',
-          accelerator: acc('view.zoomOut', 'CmdOrCtrl+-'),
+          label: 'Zoom out',
+          accelerator: acc('view.zoomOut'),
           click: dispatch('view.zoomOut')
         },
         {
-          label: 'Reset Zoom',
-          accelerator: acc('view.zoomReset', 'CmdOrCtrl+0'),
+          label: 'Reset zoom',
+          accelerator: acc('view.zoomReset'),
           click: dispatch('view.zoomReset')
         },
         { type: 'separator' },
@@ -304,18 +305,18 @@ export function buildAppMenu(
         // caught in windows.ts, which is the only place that can tell
         // `Ctrl Shift =` from the `Ctrl +` it is also a spelling of.
         {
-          label: 'Zoom In (page only)',
-          accelerator: acc('view.pageZoomIn', 'CmdOrCtrl+Shift+Plus'),
+          label: 'Zoom in (page only)',
+          accelerator: acc('view.pageZoomIn'),
           click: dispatch('view.pageZoomIn')
         },
         {
-          label: 'Zoom Out (page only)',
-          accelerator: acc('view.pageZoomOut', 'CmdOrCtrl+Shift+-'),
+          label: 'Zoom out (page only)',
+          accelerator: acc('view.pageZoomOut'),
           click: dispatch('view.pageZoomOut')
         },
         {
-          label: 'Reset Page Zoom',
-          accelerator: acc('view.pageZoomReset', 'CmdOrCtrl+Shift+0'),
+          label: 'Reset page zoom',
+          accelerator: acc('view.pageZoomReset'),
           click: dispatch('view.pageZoomReset')
         },
         { type: 'separator' },
@@ -360,7 +361,7 @@ function recentSubmenu(recent: RecentPaths, accelerator?: string): MenuItemConst
 
   const items: MenuItemConstructorOptions[] = [
     {
-      label: 'Open Recent…',
+      label: 'Open recent…',
       ...(accelerator ? { accelerator } : {}),
       click: dispatch('file.openRecent')
     }

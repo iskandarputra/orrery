@@ -37,12 +37,12 @@ async function openPanel(): Promise<void> {
 }
 
 /** A section's toggle, found by name rather than text: "Staged Changes" contains "Changes". */
-const section = (name: 'Changes' | 'Graph') =>
+const section = (name: 'Changes' | 'History') =>
   page.locator(`[data-section="${name.toLowerCase()}"] .scm__section-toggle`)
 const row = (name: string) => page.locator('.scm-row__name', { hasText: name })
 
 /** Open or close a section, whichever state it is in now. */
-async function setSection(name: 'Changes' | 'Graph', open: boolean): Promise<void> {
+async function setSection(name: 'Changes' | 'History', open: boolean): Promise<void> {
   if ((await section(name).getAttribute('aria-expanded')) !== String(open)) {
     await section(name).click()
   }
@@ -113,12 +113,12 @@ test('the changes and the history are on screen together', async () => {
 
 test('each section opens and closes on its own, and stays as it was left', async () => {
   await openPanel()
-  await setSection('Graph', false)
+  await setSection('History', false)
   await expect(page.locator('.gitgraph')).toBeHidden()
   await expect(row('Changed1.md')).toBeVisible()
 
   await setSection('Changes', false)
-  await setSection('Graph', true)
+  await setSection('History', true)
   await expect(page.locator('.gitgraph__row').first()).toBeVisible({ timeout: 15_000 })
   await expect(row('Changed1.md')).toBeHidden()
 
@@ -127,7 +127,7 @@ test('each section opens and closes on its own, and stays as it was left', async
   await page.waitForSelector('.app', { timeout: 30_000 })
   await openPanel()
   await expect(section('Changes')).toHaveAttribute('aria-expanded', 'false')
-  await expect(section('Graph')).toHaveAttribute('aria-expanded', 'true')
+  await expect(section('History')).toHaveAttribute('aria-expanded', 'true')
 
   await setSection('Changes', true)
   await expect(row('Changed1.md')).toBeVisible({ timeout: 15_000 })

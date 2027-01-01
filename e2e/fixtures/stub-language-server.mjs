@@ -7,7 +7,7 @@
  *   - publishes one diagnostic per line containing BAD, on open and on change
  *   - answers `hover` with the word under the cursor
  *   - answers `completion` with two fixed items
- *   - answers `definition` by pointing at the first line of `target.ts`
+ *   - answers where a symbol is defined, implemented and used: see ANSWERS
  *
  * That makes the assertions in the spec real round trips — spawn, frame,
  * handshake, sync, request, correlate, decode, draw — rather than mocks.
@@ -46,6 +46,29 @@ function publish(uri, text) {
   send({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri, diagnostics } })
 }
 
+const range = (line, from, to) => ({
+  start: { line, character: from },
+  end: { line, character: to }
+})
+
+/**
+ * Where things are, in each of the shapes the protocol allows: one location, a
+ * link, and a list. All point at the first line of `target.ts`, next to the
+ * file asked from, and a list begins with that file's own first line.
+ */
+const ANSWERS = {
+  'textDocument/definition': (_uri, target) => ({ ...target, range: range(0, 13, 19) }),
+  'textDocument/typeDefinition': (_uri, target) => [
+    { targetUri: target.uri, targetRange: range(0, 0, 23), targetSelectionRange: range(0, 13, 19) }
+  ],
+  'textDocument/implementation': (_uri, target) => [{ ...target, range: range(0, 13, 19) }],
+  'textDocument/references': (uri, target) => [
+    { uri, range: range(0, 6, 7) },
+    { ...target, range: range(0, 13, 19) }
+  ],
+  'workspace/executeCommand': (_uri, target) => [{ ...target, range: range(0, 13, 19) }]
+}
+
 process.stdin.on('data', (chunk) => {
   buffer = Buffer.concat([buffer, chunk])
   for (;;) {
@@ -64,7 +87,8 @@ process.stdin.on('data', (chunk) => {
     buffer = buffer.subarray(start + length)
     if (LOG && message.method) {
       const at = message.params?.position
-      appendFileSync(LOG, `${message.method}${at ? ` ${at.line}:${at.character}` : ''}\n`)
+      const about = at ? `${at.line}:${at.character}` : message.params?.rootUri
+      appendFileSync(LOG, `${message.method}${about ? ` ${about}` : ''}\n`)
     }
 
     if (message.method === 'initialize') {
@@ -91,7 +115,14 @@ process.stdin.on('data', (chunk) => {
         jsonrpc: '2.0',
         id: message.id,
         result: word[0]
-          ? { contents: { kind: 'markdown', value: `stub docs for ${word[0]}` } }
+          ? {
+              contents: {
+                kind: 'markdown',
+                value:
+                  `\n\`\`\`typescript\nfunction ${word[0]}(a: string, b = 1): 'x'\n\`\`\`\n` +
+                  `stub docs for \`${word[0]}\`, **and** [more](https://docs.test/)`
+              }
+            }
           : null
       })
     } else if (message.method === 'textDocument/completion') {
@@ -106,17 +137,10 @@ process.stdin.on('data', (chunk) => {
           ]
         }
       })
-    } else if (message.method === 'textDocument/definition') {
-      // Always point at the first line of target.ts, next to the open file.
-      const dir = message.params.textDocument.uri.replace(/\/[^/]*$/, '')
-      send({
-        jsonrpc: '2.0',
-        id: message.id,
-        result: {
-          uri: `${dir}/target.ts`,
-          range: { start: { line: 0, character: 6 }, end: { line: 0, character: 12 } }
-        }
-      })
+    } else if (ANSWERS[message.method]) {
+      const uri = message.params.textDocument?.uri ?? message.params.arguments?.[0]
+      const target = { uri: uri.replace(/\/[^/]*$/, '/target.ts') }
+      send({ jsonrpc: '2.0', id: message.id, result: ANSWERS[message.method](uri, target) })
     }
   }
 })

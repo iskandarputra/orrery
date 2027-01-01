@@ -106,14 +106,14 @@ export function slashItems(): SlashItem[] {
       run: () => applyLinePrefix('> ')
     },
     {
-      label: 'Callout — note',
+      label: 'Callout: note',
       hint: 'Highlighted aside',
       icon: 'callout',
       keywords: ['admonition', 'info', 'aside'],
       run: () => insertCallout('NOTE')
     },
     {
-      label: 'Callout — warning',
+      label: 'Callout: warning',
       hint: 'Something to watch for',
       icon: 'callout',
       keywords: ['admonition', 'caution'],

@@ -128,7 +128,14 @@ const PATHS = {
       <path d="M2.5 4.25h.01M2.5 8h.01M2.5 11.75h.01" />
     </>
   ),
-  sparkle: <path d="M8 1.75l1.5 4.75L14.25 8 9.5 9.5 8 14.25 6.5 9.5 1.75 8 6.5 6.5z" />,
+  chat: (
+    <>
+      <path d="M2.5 3.25h11v7.5H8L5 13.5v-2.75H2.5z" />
+      <path d="M5.25 6.1h5.5M5.25 8.1h3.5" />
+    </>
+  ),
+  /* Ragged lines set straight, for tidying hard-wrapped paragraphs. */
+  tidy: <path d="M2.5 3.75h11M2.5 6.6h11M2.5 9.4h11M2.5 12.25h6" />,
   eye: (
     <>
       <path d="M1.5 8s2.5-4.75 6.5-4.75S14.5 8 14.5 8s-2.5 4.75-6.5 4.75S1.5 8 1.5 8z" />

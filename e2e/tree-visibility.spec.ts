@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { chooseFrom, closeCleanly, launchApp, openVault } from './helpers'
 
 /**
  * What the file tree leaves out, and who decides.
@@ -68,8 +68,11 @@ test('never shows the version control store, whatever the switches say', async (
   expect(await names()).not.toContain('.git')
 })
 
+const toggle = (what: string): Promise<void> =>
+  chooseFrom(page, '.sidebar__actions [title="More file actions"]', `Show ${what}`)
+
 test('hides dotfiles when asked, and leaves the rest alone', async () => {
-  await page.getByTitle('Hide dotfiles').click()
+  await toggle('dotfiles')
   await page.waitForTimeout(800)
   const listed = await names()
   expect(listed).not.toContain('.gitignore')
@@ -78,13 +81,13 @@ test('hides dotfiles when asked, and leaves the rest alone', async () => {
   expect(listed).toContain('dist')
   expect(listed).toContain('Note.md')
 
-  await page.getByTitle('Show dotfiles').click()
+  await toggle('dotfiles')
   await page.waitForTimeout(800)
   expect(await names()).toContain('.gitignore')
 })
 
 test('hides what git ignores when asked, and leaves the rest alone', async () => {
-  await page.getByTitle('Hide git-ignored files').click()
+  await toggle('git-ignored files')
   await page.waitForTimeout(900)
   const listed = await names()
   expect(listed).not.toContain('dist')
@@ -93,13 +96,13 @@ test('hides what git ignores when asked, and leaves the rest alone', async () =>
   expect(listed).toContain('.gitignore')
   expect(listed).toContain('Note.md')
 
-  await page.getByTitle('Show git-ignored files').click()
+  await toggle('git-ignored files')
   await page.waitForTimeout(900)
   expect(await names()).toContain('dist')
 })
 
 test('remembers both across a restart of the workspace', async () => {
-  await page.getByTitle('Hide dotfiles').click()
+  await toggle('dotfiles')
   await page.waitForTimeout(600)
   const saved = await page.evaluate(async () => {
     const s = await window.orrery.invoke('settings:get', undefined)
@@ -107,6 +110,6 @@ test('remembers both across a restart of the workspace', async () => {
   })
   expect(saved.showHidden).toBe(false)
   expect(saved.showIgnored).toBe(true)
-  await page.getByTitle('Show dotfiles').click()
+  await toggle('dotfiles')
   await page.waitForTimeout(600)
 })

@@ -63,7 +63,11 @@ fn snippet_of(line: &str) -> String {
     line.trim().chars().take(200).collect()
 }
 
-pub fn search(req: &SearchRequest) -> Vec<Hit> {
+/// `Err` means this engine cannot run the pattern, which is not the same as the
+/// pattern being wrong: JavaScript has lookahead and backreferences and this does
+/// not. The caller runs the query itself. Reporting no hits, as this used to,
+/// was telling somebody their notes did not contain what they were looking at.
+pub fn search(req: &SearchRequest) -> Result<Vec<Hit>, regex::Error> {
     // A non-regex query is matched literally, exactly as the TypeScript escapes it.
     let source = if req.use_regex {
         req.query.clone()
@@ -73,40 +77,58 @@ pub fn search(req: &SearchRequest) -> Vec<Hit> {
     // Bounding the whole pattern rather than each alternative, as the
     // TypeScript does — `\b(?:a|b)\b`, never `\ba|b\b`.
     let pattern = if req.whole_word {
-        format!("\\b(?:{source})\\b")
+        // ASCII boundaries, because JavaScript's are: there `caf` is a whole
+        // word in `café`, and the two paths have to agree.
+        format!("(?-u:\\b)(?:{source})(?-u:\\b)")
     } else {
         source
     };
-    // An invalid regex yields no hits rather than an error — same as the
-    // TypeScript `catch { return [] }`.
-    let Ok(matcher) = RegexBuilder::new(&pattern)
+    let matcher = RegexBuilder::new(&pattern)
         .case_insensitive(!req.case_sensitive)
-        .build()
-    else {
-        return Vec::new();
-    };
+        .build()?;
 
     let mut hits: Vec<Hit> = Vec::new();
     let include = parse_pattern_list(&req.include);
     let exclude = parse_pattern_list(&req.exclude);
 
+    let root = req.root_path.clone();
+    let pruned = exclude.clone();
     let walker = WalkBuilder::new(&req.root_path)
         .hidden(true) // skip dotfiles, as the TypeScript does
         .git_ignore(false) // the TypeScript honours no ignore files
         .git_global(false)
         .git_exclude(false)
         .parents(false)
-        .filter_entry(|entry| {
-            !entry
+        // In name order, so that stopping at the cap always stops in the same place.
+        .sort_by_file_name(|a, b| a.cmp(b))
+        .filter_entry(move |entry| {
+            let ignored = entry
                 .file_name()
                 .to_str()
-                .is_some_and(|name| IGNORED_DIRS.contains(&name))
+                .is_some_and(|name| IGNORED_DIRS.contains(&name));
+            if ignored {
+                return false;
+            }
+            // An excluded folder is not walked at all, as in the TypeScript.
+            let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
+            pruned.is_empty()
+                || !is_dir
+                || entry.depth() == 0
+                || !matches_any_glob(&format!("{}/", relative_of(&root, entry.path())), &pruned)
         })
         .build();
 
-    for entry in walker.flatten() {
+    'walk: for entry in walker.flatten() {
         let path = entry.path();
         if !entry.file_type().is_some_and(|t| t.is_file()) {
+            continue;
+        }
+        // The app searches what a PDF says. Its bytes read as text match on drawing
+        // instructions, and those hits would fill the cap before being dropped.
+        if path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+        {
             continue;
         }
         let relative = relative_of(&req.root_path, path);
@@ -119,9 +141,12 @@ pub fn search(req: &SearchRequest) -> Vec<Hit> {
         if fs::metadata(path).map(|m| m.len() > MAX_FILE_BYTES).unwrap_or(true) {
             continue; // too large, or unreadable — skipped either way
         }
-        let Ok(text) = fs::read_to_string(path) else {
-            continue; // not valid UTF-8, or unreadable
+        let Ok(bytes) = fs::read(path) else {
+            continue; // unreadable
         };
+        // Lossy, as Node's `utf-8` decoding is: one Latin-1 byte in a file is
+        // no reason to leave the rest of it out of the results.
+        let text = String::from_utf8_lossy(&bytes);
         if text.contains('\0') {
             continue; // binary, as the TypeScript decides it
         }
@@ -132,17 +157,22 @@ pub fn search(req: &SearchRequest) -> Vec<Hit> {
                     line: index + 1, // 1-based, as the TypeScript reports
                     snippet: snippet_of(line),
                 });
+                // A common word used to be looked up in every file and then cut
+                // to this many, which made it the slowest search instead of the
+                // fastest: 110ms against the TypeScript's 40ms.
+                if hits.len() == MAX_HITS {
+                    break 'walk;
+                }
             }
         }
     }
 
-    // Deliberate divergence: the TypeScript stops mid-walk at MAX_HITS, so which
-    // 500 hits you get depends on readdir order. Sorting first makes the capped
-    // set deterministic and reproducible instead. Below the cap the two agree
+    // Deliberate divergence: both stop at MAX_HITS, but the TypeScript walks in
+    // readdir order, so which hits you get depends on the filesystem. This walk is
+    // in name order, so the capped set is reproducible. Below the cap the two agree
     // exactly once both are sorted, which is what the differential test asserts.
     hits.sort();
-    hits.truncate(MAX_HITS);
-    hits
+    Ok(hits)
 }
 
 #[cfg(test)]
@@ -187,6 +217,7 @@ mod tests {
                 include: include.into(),
                 exclude: exclude.into(),
             })
+            .expect("a pattern this engine supports")
         }
     }
 
@@ -232,10 +263,21 @@ mod tests {
     }
 
     #[test]
-    fn returns_nothing_for_an_invalid_regex() {
+    fn refuses_a_pattern_it_cannot_run_rather_than_finding_nothing() {
         let v = Vault::new("badregex");
-        v.write("a.md", "anything");
-        assert_eq!(v.find("(unclosed", true, false).len(), 0);
+        v.write("a.md", "needle");
+        for query in ["(unclosed", "need(?=le)", r"(e)\1"] {
+            let request = SearchRequest {
+                root_path: v.0.to_string_lossy().into_owned(),
+                query: query.into(),
+                use_regex: true,
+                case_sensitive: false,
+                whole_word: false,
+                include: String::new(),
+                exclude: String::new(),
+            };
+            assert!(search(&request).is_err(), "{query}");
+        }
     }
 
     #[test]
@@ -284,6 +326,16 @@ mod tests {
         v.write("a.md", "needle");
         v.write("b.dat", "needle\u{0}more");
         assert_eq!(v.find("needle", false, false).len(), 1);
+    }
+
+    #[test]
+    fn leaves_pdfs_to_the_app() {
+        let v = Vault::new("pdf");
+        v.write("a.md", "needle");
+        v.write("paper.PDF", &"needle\n".repeat(MAX_HITS));
+        let hits = v.find("needle", false, false);
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].path.ends_with("a.md"));
     }
 
     #[test]
@@ -350,7 +402,8 @@ mod tests {
             whole_word: false,
             include: String::new(),
             exclude: String::new(),
-        });
+        })
+        .unwrap();
         assert!(hits.is_empty());
     }
 }

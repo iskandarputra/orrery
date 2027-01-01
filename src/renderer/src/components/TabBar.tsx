@@ -53,7 +53,7 @@ export function TabBar(): React.JSX.Element | null {
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={() => void closeTab(id)}
               >
-                {buffer.isDirty ? <span className="tab__dirty-dot" /> : <Icon name="x" size={11} />}
+                {buffer.isDirty ? <span className="tab__dirty-dot" /> : <Icon name="x" size={13} />}
               </button>
             </div>
           )

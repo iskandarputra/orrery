@@ -2,19 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { allServers, languageIdForFile, serverForFile } from './lsp-servers'
 
 describe('serverForFile', () => {
-  it('maps a file to the server that speaks its language', () => {
-    expect(serverForFile('/vault/a.ts')?.command).toBe('typescript-language-server')
-    expect(serverForFile('/vault/a.py')?.command).toBe('pyright-langserver')
-    expect(serverForFile('/vault/a.rs')?.command).toBe('rust-analyzer')
-  })
-
-  it('serves JavaScript from the TypeScript server, as that server does', () => {
-    expect(serverForFile('a.js')?.languageId).toBe('typescript')
-    expect(serverForFile('a.mjs')?.languageId).toBe('typescript')
-  })
-
-  it('is case-insensitive about the extension', () => {
-    expect(serverForFile('A.TS')?.languageId).toBe('typescript')
+  it.each([
+    ['/vault/a.ts', 'typescript'],
+    ['a.js', 'typescript'],
+    ['A.TSX', 'typescript'],
+    ['a.py', 'python'],
+    ['a.scss', 'css'],
+    ['a.yml', 'yaml'],
+    ['a.sh', 'shell'],
+    ['a.rs', 'rust'],
+    ['a.hpp', 'c']
+  ])('%s is served by %s', (file, id) => {
+    expect(serverForFile(file)?.id).toBe(id)
   })
 
   it('returns nothing for a language with no server, and for prose', () => {
@@ -25,25 +24,29 @@ describe('serverForFile', () => {
 })
 
 describe('languageIdForFile', () => {
-  it('reports the protocol languageId', () => {
-    expect(languageIdForFile('a.tsx')).toBe('typescript')
-    expect(languageIdForFile('a.json')).toBe('json')
-    expect(languageIdForFile('a.md')).toBeNull()
+  it.each([
+    ['a.ts', 'typescript'],
+    // Announced as `typescript`, every tag in it was a syntax error.
+    ['a.tsx', 'typescriptreact'],
+    ['a.js', 'javascript'],
+    ['a.json', 'json'],
+    ['tsconfig.json', 'jsonc'],
+    ['tsconfig.web.json', 'jsonc'],
+    ['a.md', null]
+  ])('%s is %s', (file, id) => {
+    expect(languageIdForFile(file)).toBe(id)
   })
 })
 
 describe('allServers', () => {
-  it('gives every server an install command, so a missing one can say so', () => {
-    // The whole point of not bundling: a language with nothing installed has to
-    // be able to tell the user what to install rather than sit dead.
-    for (const server of allServers()) {
+  it('can say how to get any that does not ship with the app', () => {
+    for (const server of allServers().filter((s) => !s.script)) {
       expect(server.install.length, server.label).toBeGreaterThan(0)
-      expect(server.command.length, server.label).toBeGreaterThan(0)
     }
   })
 
-  it('has no duplicate languageIds', () => {
-    const ids = allServers().map((s) => s.languageId)
+  it('has no duplicate ids', () => {
+    const ids = allServers().map((s) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 })

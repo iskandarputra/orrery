@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildSearchMatcher, escapeRegex, searchPattern, type SearchOptions } from './search-query'
+import {
+  buildSearchMatcher,
+  escapeRegex,
+  searchPattern,
+  type SearchOptions,
+  sameInRust
+} from './search-query'
 
 const opts = (over: Partial<SearchOptions> = {}): SearchOptions => ({
   regex: false,
@@ -67,5 +73,19 @@ describe('regex queries', () => {
 
   it('reports no matcher for an empty query', () => {
     expect(buildSearchMatcher('', opts())).toBeNull()
+  })
+})
+
+describe('sameInRust', () => {
+  it('lets through what both engines read alike', () => {
+    for (const p of ['^a.c$', 'need(le|les)', 'x{2,3}', '[a-z]+', 'a\\.b', '\\(x\\)']) {
+      expect(sameInRust(p), p).toBe(true)
+    }
+  })
+
+  it('holds back what Rust reads differently', () => {
+    for (const p of ['\\bword', 'caf\\w', '(a)\\1', '(?=x)', '(?i)x', '[a&&b]', '[[x]']) {
+      expect(sameInRust(p), p).toBe(false)
+    }
   })
 })

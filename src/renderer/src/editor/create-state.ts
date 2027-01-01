@@ -39,7 +39,9 @@ import { minimap } from './minimap'
 import { minimapMode, rulerWidth } from '@core/minimap-mode'
 import { tableAutoFormat } from './table-format'
 import { changeDocument } from './lsp-session'
-import { goToDefinition } from './lsp-definition'
+import { annotations } from './annotations'
+import { findAllReferences, goBack, goTo, peek } from './code-navigation'
+import { peekView } from './peek'
 import { lspHover } from './lsp-hover'
 import { lspCompletion } from './lsp-completion'
 import { docPathFacet } from './doc-context'
@@ -78,6 +80,7 @@ function codeExtensions(settings: Settings): Extension {
     // prose one, which defaults on, so every code file wrapped and the column
     // alignment that indentation and indent guides depend on was lost.
     e.wordWrapCode ? EditorView.lineWrapping : [],
+    annotations(),
     lineNumbers(),
     highlightActiveLineGutter(),
     gitGutter(),
@@ -99,15 +102,51 @@ function codeExtensions(settings: Settings): Extension {
     keymap.of([
       {
         key: 'F12',
-        mac: 'F12',
         run: (view) => {
-          void goToDefinition(view)
-          // Claimed unconditionally: the answer arrives asynchronously, and
-          // letting the key fall through would act on it twice.
+          void goTo(view, 'definition')
+          // Claimed unconditionally, here and below: the answer arrives
+          // asynchronously, and letting the key fall through would act on it
+          // twice.
+          return true
+        }
+      },
+      {
+        key: 'Mod-F12',
+        run: (view) => {
+          void goTo(view, 'implementation')
+          return true
+        }
+      },
+      {
+        key: 'Alt-F12',
+        run: (view) => {
+          void peek(view, 'definition')
+          return true
+        }
+      },
+      {
+        key: 'Shift-F12',
+        run: (view) => {
+          void peek(view, 'references')
+          return true
+        }
+      },
+      {
+        key: 'Shift-Alt-F12',
+        run: (view) => {
+          void findAllReferences(view)
+          return true
+        }
+      },
+      {
+        key: 'Ctrl-Alt--',
+        run: () => {
+          void goBack()
           return true
         }
       }
     ]),
+    peekView(),
     highlightActiveLine(),
     foldGutter(),
     bracketMatching(),
@@ -217,6 +256,10 @@ export function createDocumentState(options: CreateDocumentStateOptions): Editor
   const { id, content, settings, filePath = null, onDirtyChange } = options
   const kind = options.kind ?? (filePath ? documentKind(filePath) : 'markdown')
   const isCode = kind === 'code'
+  // Not `!isCode`. A drawing or a board is neither, and for as long as the two
+  // were treated as opposites its JSON was parsed as markdown behind the
+  // canvas: 35 of the 42 seconds a 24 MB drawing took to open.
+  const isProse = kind === 'markdown'
 
   return EditorState.create({
     doc: content,
@@ -229,27 +272,29 @@ export function createDocumentState(options: CreateDocumentStateOptions): Editor
       isCode
         ? // Filled in once the grammar has loaded; see code-language.ts.
           languageCompartment.of([])
-        : markdown({
-            base: markdownLanguage, // GFM: tables, task lists, strikethrough, autolink
-            codeLanguages: languages,
-            extensions: [HighlightExtension]
-          }),
+        : isProse
+          ? markdown({
+              base: markdownLanguage, // GFM: tables, task lists, strikethrough, autolink
+              codeLanguages: languages,
+              extensions: [HighlightExtension]
+            })
+          : [],
       orreryEditorTheme(),
       // CodeMirror disables spellcheck by default; prose wants it on, and
       // Electron's checker supplies the underline and the suggestions. Code
       // does not: every identifier would be underlined as a misspelling.
-      EditorView.contentAttributes.of({ spellcheck: isCode ? 'false' : 'true' }),
+      EditorView.contentAttributes.of({ spellcheck: isProse ? 'true' : 'false' }),
       // Pasting an image into a note files it as an asset and links it. In a
       // source file that is never what was meant.
-      isCode ? [] : pasteAssets(),
-      isCode ? [] : reflowField,
+      isProse ? pasteAssets() : [],
+      isProse ? reflowField : [],
       search({ top: true }),
       keymap.of([
-        ...(isCode
-          ? []
-          : // List continuation, block moves and the highlight shortcut are all
-            // markdown editing gestures.
-            [{ key: 'Mod-Shift-h', run: toggleHighlight }, ...blockMoveKeymap, ...markdownKeymap]),
+        // List continuation, block moves and the highlight shortcut are all
+        // markdown editing gestures.
+        ...(isProse
+          ? [{ key: 'Mod-Shift-h', run: toggleHighlight }, ...blockMoveKeymap, ...markdownKeymap]
+          : []),
         ...defaultKeymap,
         ...historyKeymap,
         ...searchKeymap,
