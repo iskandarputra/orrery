@@ -1,4 +1,3 @@
-import { highlightTree } from '@lezer/highlight'
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view'
 import { groupByFile, type CodeLocation } from '@core/code-locations'
@@ -6,7 +5,7 @@ import { basename } from '@core/paths'
 import { invoke } from '@/services/client'
 import { findLanguage } from './code-language'
 import { docPathFacet } from './doc-context'
-import { markdownHighlight } from './theme'
+import { coloursFor } from './highlight-code'
 
 /** Lines of code shown either side of the one a location is on. */
 const CONTEXT = 7
@@ -59,15 +58,7 @@ function span(text: string, className: string): HTMLElement {
 /** The lines around a location, coloured as an editor would colour them. */
 async function excerpt(view: EditorView, location: CodeLocation): Promise<DocumentFragment> {
   const text = await textOf(view, location.path)
-  const colours: { from: number; to: number; cls: string }[] = []
-  const language = await findLanguage(basename(location.path))
-    ?.load()
-    .catch(() => null)
-  if (language) {
-    highlightTree(language.language.parser.parse(text), markdownHighlight, (from, to, cls) =>
-      colours.push({ from, to, cls })
-    )
-  }
+  const colours = await coloursFor(text, findLanguage(basename(location.path)))
 
   const out = document.createDocumentFragment()
   const lines = text.split('\n')

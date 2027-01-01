@@ -2288,22 +2288,49 @@ textarea {
   padding-top: 10vh;
 }
 
-/* Language-server hover. Plain text by design: the body is a string the server
-   controls, and rendering it as markup would mean injecting that into the page. */
+/* Language-server hover. */
 .cm-or-hover {
   max-width: 60ch;
   max-height: 40vh;
   overflow: auto;
   padding: 0.5rem 0.7rem;
-  font-family: var(--or-mono-font);
-  font-size: var(--or-text-xs);
+  font-family: var(--or-ui-font);
+  font-size: var(--or-text-sm);
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--or-fg);
   background: var(--or-panel-bg);
   border: 1px solid var(--or-border);
   border-radius: var(--or-radius-md);
   box-shadow: var(--or-shadow-lg);
+}
+
+.cm-or-hover > * {
+  margin: 0;
+}
+
+.cm-or-hover > * + * {
+  margin-top: 0.4rem;
+}
+
+.cm-or-hover__code,
+.cm-or-hover code {
+  font-family: var(--or-mono-font);
+  font-size: var(--or-text-xs);
+}
+
+/* On the code surface, which is the one high-contrast code is measured on. */
+.cm-or-hover__code {
+  padding: 0.3rem 0.5rem;
+  white-space: pre-wrap;
+  background: var(--or-code-bg);
+  border-radius: var(--or-radius-xs);
+}
+
+.cm-or-hover a {
+  color: var(--or-accent-text);
+  text-decoration: underline;
 }
 
 /* File diff. Unified rather than side-by-side: a vault is prose, its lines are

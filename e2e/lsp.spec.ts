@@ -102,7 +102,9 @@ test('hovering a symbol shows what the server knows about it', async () => {
     (path) => window.orrery.invoke('lsp:hover', { path, line: 0, character: 6 }),
     join(vault, 'code.ts')
   )
-  expect(direct, 'the server answers a hover asked for directly').toContain('stub docs for')
+  expect(JSON.stringify(direct), 'the server answers a hover asked for directly').toContain(
+    'stub docs for'
+  )
 
   // Hover the word "fine" on the first line.
   // CodeMirror tracks the pointer across a run of mousemove events and then
@@ -147,6 +149,28 @@ test('hovering a symbol shows what the server knows about it', async () => {
     )
   }
   await expect(tip).toContainText('stub docs for')
+
+  // The signature is code, and is coloured as the editor colours code.
+  const code = tip.locator('.cm-or-hover__code')
+  await expect(code).toHaveText(/^function \w+\(a: string, b = 1\): 'x'$/)
+  const colour = (text: string): Promise<string> =>
+    code
+      .locator('span', { hasText: text })
+      .first()
+      .evaluate((el) => getComputedStyle(el).color)
+  const plain = await code.evaluate((el) => getComputedStyle(el).color)
+  const keyword = await colour('function')
+  expect(keyword).not.toBe(plain)
+  expect(await colour("'x'")).not.toBe(keyword)
+  expect(keyword, 'the same colour as a keyword in the file').toBe(
+    await page
+      .locator('.cm-line span', { hasText: /^const$/ })
+      .first()
+      .evaluate((el) => getComputedStyle(el).color)
+  )
+  // And what is said about it has lost its markdown.
+  await expect(tip.locator('p')).toHaveText(/^stub docs for \w+, and more$/)
+  await expect(tip.locator('a')).toHaveAttribute('href', 'https://docs.test/')
 })
 
 test('a hover survives the app saving its own state', async () => {

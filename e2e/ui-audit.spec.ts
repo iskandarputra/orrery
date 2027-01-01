@@ -408,7 +408,9 @@ async function contrastFailures(root: string): Promise<Scan> {
           // carry its `ͼ` prefix, which is the only thing distinguishing a
           // highlighted token from the plain text around it.
           code:
-            !!el.closest('.cm-or-code-line, .cm-or-inline-code, .cm-or-code-block') ||
+            !!el.closest(
+              '.cm-or-code-line, .cm-or-inline-code, .cm-or-code-block, .cm-or-hover__code'
+            ) ||
             (!!el.closest('.cm-content') && /ͼ/.test(String(el.className)))
         })
       }
@@ -634,7 +636,7 @@ async function controls(root: string): Promise<Target[]> {
               .slice(0, 24),
             named: !!(el.getAttribute('title') ?? el.getAttribute('aria-label')) || !!labelledBy,
             namable: !!el.closest('button, [role="button"], a'),
-            inline: !!el.closest('.cm-line'),
+            inline: !!el.closest('.cm-line, .cm-or-hover p'),
             w: Math.round(r.width),
             h: Math.round(r.height),
             reach:
@@ -1367,6 +1369,25 @@ const SURFACES: Surface[] = [
     },
     close: async () => {
       await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Close lexer.ts' }).click()
+      await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
+    }
+  },
+  {
+    name: 'hover',
+    root: '.cm-or-hover',
+    open: async () => {
+      await openLexer()
+      const name = page.locator('.cm-line', { hasText: 'function parse' }).getByText('parse').last()
+      await expect(async () => {
+        await page.mouse.move(5, 5)
+        await name.hover()
+        await expect(page.locator('.cm-or-hover__code')).toBeVisible({ timeout: 1500 })
+      }).toPass({ timeout: 20_000 })
+    },
+    close: async () => {
+      await page.mouse.move(5, 5)
+      await expect(page.locator('.cm-or-hover')).toHaveCount(0)
       await page.getByRole('button', { name: 'Close lexer.ts' }).click()
       await expect(page.locator('.tab', { hasText: 'lexer.ts' })).toHaveCount(0)
     }

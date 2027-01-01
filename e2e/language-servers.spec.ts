@@ -51,6 +51,17 @@ for (const file of ['main.ts', 'script.py', 'style.css']) {
   })
 }
 
+test('what Python says about a name is coloured as Python', async () => {
+  await open('script.py')
+  await expect(page.locator('.cm-lintRange-error')).toHaveCount(1, { timeout: 30_000 })
+  await expect(async () => {
+    await page.mouse.move(5, 5)
+    await page.locator('.cm-line').getByText('int', { exact: true }).hover()
+    await expect(page.locator('.cm-or-hover__code span').first()).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
+  await expect(page.locator('.cm-or-hover')).not.toContainText('```')
+})
+
 test('F12 goes to the function in the other file', async () => {
   await open('main.ts')
   await expect(page.locator('.cm-lintRange-error')).toHaveCount(1, { timeout: 30_000 })

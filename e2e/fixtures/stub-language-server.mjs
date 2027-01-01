@@ -115,7 +115,14 @@ process.stdin.on('data', (chunk) => {
         jsonrpc: '2.0',
         id: message.id,
         result: word[0]
-          ? { contents: { kind: 'markdown', value: `stub docs for ${word[0]}` } }
+          ? {
+              contents: {
+                kind: 'markdown',
+                value:
+                  `\n\`\`\`typescript\nfunction ${word[0]}(a: string, b = 1): 'x'\n\`\`\`\n` +
+                  `stub docs for \`${word[0]}\`, **and** [more](https://docs.test/)`
+              }
+            }
           : null
       })
     } else if (message.method === 'textDocument/completion') {

@@ -12,6 +12,7 @@ import {
 } from '@core/lsp-servers'
 import { locateServer, optionsFor } from './lsp-locate'
 import { parseLocations, type CodeLocation, type LocationKind } from '@core/code-locations'
+import { parseHover, type HoverBlock } from '@core/hover-content'
 import type { DiagnosticsPayload, LspDiagnostic } from '@shared/types'
 
 const SEVERITY: Record<number, LspDiagnostic['severity']> = {
@@ -243,6 +244,9 @@ export class LspService {
           textDocument: {
             synchronization: { dynamicRegistration: false },
             publishDiagnostics: { relatedInformation: false },
+            // Pyright sends a signature with nothing to say it is code unless
+            // it is told that markdown can be read.
+            hover: { contentFormat: ['markdown', 'plaintext'] },
             definition: { linkSupport: true },
             typeDefinition: { linkSupport: true },
             implementation: { linkSupport: true },
@@ -349,15 +353,15 @@ export class LspService {
     })
   }
 
-  /** Documentation for the symbol at a position, as markdown or plain text. */
-  async hover(path: string, line: number, character: number): Promise<string | null> {
+  /** Documentation for the symbol at a position. Empty when nothing is known. */
+  async hover(path: string, line: number, character: number): Promise<HoverBlock[]> {
     const session = this.sessions.get(this.keyFor(path) ?? '')
-    if (!session || session.state !== 'ready') return null
+    if (!session || session.state !== 'ready') return []
     const result = (await this.ask(session, 'textDocument/hover', {
       textDocument: { uri: uriOf(path) },
       position: { line, character }
     })) as { contents?: unknown } | null
-    return result ? hoverText(result.contents) : null
+    return parseHover(result?.contents)
   }
 
   /** Completions at a position. Empty when the server has nothing to offer. */
@@ -492,28 +496,6 @@ function flatten(d: RawDiagnostic): LspDiagnostic {
     message: d.message,
     ...(d.source ? { source: d.source } : {})
   }
-}
-
-/**
- * Flatten `Hover.contents`, which the protocol allows in three shapes: a
- * markup object, a marked string, or an array of either. Older servers still
- * send the older forms, so all three are read.
- */
-function hoverText(contents: unknown): string | null {
-  const one = (value: unknown): string => {
-    if (typeof value === 'string') return value
-    if (value && typeof value === 'object') {
-      const record = value as { value?: unknown }
-      if (typeof record.value === 'string') return record.value
-    }
-    return ''
-  }
-  const text = Array.isArray(contents)
-    ? contents.map(one).filter(Boolean).join('\n\n')
-    : one(contents)
-  // Shown as plain text, where the fence round a signature is only noise.
-  const plain = text.replace(/^```.*\n?/gm, '').trim()
-  return plain || null
 }
 
 function uriOf(path: string): string {

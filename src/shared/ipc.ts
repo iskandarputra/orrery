@@ -1,5 +1,6 @@
 import type { ServerSource } from '@core/lsp-servers'
 import type { CodeLocation, LocationKind } from '@core/code-locations'
+import type { HoverBlock } from '@core/hover-content'
 import type { BlameLine } from '@core/git-blame'
 import type { FileCommit } from '@core/git-file-history'
 import type {
@@ -148,10 +149,10 @@ export interface IpcInvokeContract {
   'lsp:closeDocument': { req: { path: string }; res: void }
   /** Where each known server comes from, by its id. */
   'lsp:installed': { req: void; res: Record<string, ServerSource> }
-  /** Documentation for the symbol at a position; null when nothing is known. */
+  /** Documentation for the symbol at a position; empty when nothing is known. */
   'lsp:hover': {
     req: { path: string; line: number; character: number }
-    res: string | null
+    res: HoverBlock[]
   }
   /** Completions at a position; empty when the server has nothing. */
   'lsp:complete': {
