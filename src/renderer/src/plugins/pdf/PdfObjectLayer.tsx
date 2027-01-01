@@ -528,7 +528,7 @@ export function PdfObjectLayer({
                   className="pdfv__object-turn"
                   role="button"
                   aria-label="Turn this"
-                  title="Drag to turn — hold Shift for fifteen degrees at a time"
+                  title="Drag to turn, hold Shift for fifteen degrees at a time"
                   onMouseDown={(event) => startRotate(object, event)}
                 />
                 {turning !== null && <span className="pdfv__object-angle">{turning}°</span>}

@@ -201,11 +201,11 @@ test('the header offers no prose controls over a drawing', async () => {
   // changes a setting that does nothing here, and whichever looks active is
   // describing some other document.
   await expect(page.locator('.header-viewmode')).toBeHidden()
-  await expect(page.locator('.header-stats-pill')).toBeHidden()
+  await expect(page.locator('.status-bar__stats-btn')).toBeHidden()
 
   // Still there for a note, so this hid the right thing.
   await page.locator('.tree-row--file', { hasText: 'Note.md' }).click()
   await expect(page.locator('.editor-pane .cm-content')).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.header-viewmode')).toBeVisible()
-  await expect(page.locator('.header-stats-pill')).toBeVisible()
+  await expect(page.locator('.status-bar__stats-btn')).toBeVisible()
 })

@@ -2,22 +2,26 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { basename, stem } from '@core/paths'
 import { fuzzyFilter } from '@core/fuzzy'
 import { notesFromPaths } from '@core/notes'
+import { commandsToOffer, rememberCommand } from '@core/palette-order'
 import { fileIcon } from '@core/file-icons'
 import { documentSymbols, parseLineTarget } from '@core/symbols'
+import { formatShortcut, shortcutFor } from '@shared/shortcuts'
 import { getActiveView } from '@/editor/active-view'
 import { insertTemplate } from '@/notes/daily'
 import { invoke } from '@/services/client'
 import { getRegistry } from '@/bootstrap'
 import { useStore } from '@/state/store'
 import type { PaletteMode } from '@/state/ui'
+import { THEMES } from '@/themes/themes'
 import { Icon, type IconName } from './Icon'
 import { FileTypeIcon } from './FileIcon'
 
 interface Entry {
   id: string
   label: string
-  detail: string
-  icon: IconName
+  detail?: string
+  /** Left off a command: one keyboard icon repeated down the list says nothing. */
+  icon?: IconName
   /**
    * A file this entry stands for, drawn with its own language's mark.
    *
@@ -65,11 +69,12 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
   const picking = initialMode === 'templates'
   const workspacesMode = initialMode === 'workspaces' || initialMode === 'workspacesDelete'
   const recentMode = initialMode === 'recent'
+  const themesMode = initialMode === 'themes'
   const recent = useRecentPaths(recentMode)
   const deletingWorkspace = initialMode === 'workspacesDelete'
   // Only these two lists are the whole palette; everything else shares the box
   // with notes and commands, and keeps the tabs that switch between them.
-  const oneList = picking || workspacesMode || recentMode
+  const oneList = picking || workspacesMode || recentMode || themesMode
   const applyWorkspace = useStore((s) => s.applyWorkspace)
   const saveWorkspace = useStore((s) => s.saveWorkspace)
   const deleteWorkspace = useStore((s) => s.deleteWorkspace)
@@ -153,6 +158,19 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
       return list
     }
 
+    if (themesMode) {
+      for (const theme of THEMES) {
+        list.push({
+          id: `theme:${theme.id}`,
+          label: theme.name,
+          detail: theme.appearance,
+          icon: theme.appearance === 'dark' ? 'moon' : 'sun',
+          run: () => useStore.getState().selectTheme(theme.id)
+        })
+      }
+      return list
+    }
+
     if (workspacesMode) {
       for (const [name, workspace] of Object.entries(settings.workspaces)) {
         const panes = Math.max(1, workspace.panePaths.filter(Boolean).length)
@@ -203,7 +221,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
             id: `mcpprompt:${server.id}:${prompt.name}`,
             label: `${prompt.title || prompt.name}`,
             detail: `${server.name} prompt`,
-            icon: 'sparkle',
+            icon: 'chat',
             run: () => void useStore.getState().useMcpPrompt(server.id, prompt.name)
           })
         }
@@ -212,17 +230,22 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
 
     if (activeTab === 'all' || activeTab === 'commands') {
       const registry = getRegistry()
-      const kb = settings.keybindings
-      ;(registry?.getAll() ?? []).forEach((c) => {
+      const offered = commandsToOffer(registry?.getAll() ?? [], settings.recentCommands, query)
+      for (const c of offered) {
+        const keys = shortcutFor(c.id, settings.keybindings)
         list.push({
           id: `cmd:${c.id}`,
           label: c.title,
-          detail: c.id,
-          icon: 'keyboard',
-          badge: kb[c.id],
-          run: () => registry?.execute(c.id)
+          ...(keys ? { badge: formatShortcut(keys) } : {}),
+          run: () => {
+            const state = useStore.getState()
+            state.updateSettings({
+              recentCommands: rememberCommand(state.settings.recentCommands, c.id)
+            })
+            registry?.execute(c.id)
+          }
         })
-      })
+      }
     }
 
     return list
@@ -234,8 +257,11 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
     activeTab,
     fileIndex,
     openPaths,
+    query,
     settings.keybindings,
+    settings.recentCommands,
     settings.workspaces,
+    themesMode,
     lineQuery,
     symbolQuery,
     workspacesMode,
@@ -300,17 +326,19 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
             placeholder={
               recentMode
                 ? 'Reopen a file or folder…'
-                : picking
-                  ? 'Insert a template…'
-                  : deletingWorkspace
-                    ? 'Delete a workspace…'
-                    : workspacesMode
-                      ? 'Switch workspace, or type a name to save this layout…'
-                      : activeTab === 'files'
-                        ? 'Open note by name…'
-                        : activeTab === 'commands'
-                          ? 'Run a command…'
-                          : 'Search notes and commands…'
+                : themesMode
+                  ? 'Choose a theme…'
+                  : picking
+                    ? 'Insert a template…'
+                    : deletingWorkspace
+                      ? 'Delete a workspace…'
+                      : workspacesMode
+                        ? 'Switch workspace, or type a name to save this layout…'
+                        : activeTab === 'files'
+                          ? 'Open a file by name…'
+                          : activeTab === 'commands'
+                            ? 'Run a command…'
+                            : 'Search files and commands…'
             }
             value={query}
             onChange={(e) => {
@@ -351,7 +379,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
                 setSelected(0)
               }}
             >
-              Notes
+              Files
             </button>
             <button
               className={`palette__tab${activeTab === 'commands' ? ' palette__tab--active' : ''}`}
@@ -372,7 +400,6 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
               All
             </button>
           </div>
-          <kbd className="palette__esc">esc</kbd>
         </div>
 
         <div className="palette__list" ref={listRef}>
@@ -390,7 +417,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
                     ? 'No workspaces saved yet.'
                     : workspacesMode
                       ? 'No workspaces yet. Type a name to save the layout in front of you.'
-                      : 'No matching notes or commands found.'}
+                      : 'Nothing matches that.'}
               </p>
             </div>
           ) : (
@@ -408,7 +435,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
                     className="palette__item-icon"
                   />
                 ) : (
-                  <Icon name={entry.icon} size={15} className="palette__item-icon" />
+                  entry.icon && <Icon name={entry.icon} size={15} className="palette__item-icon" />
                 )}
                 <span className="palette__label">{entry.label}</span>
                 <span className="palette__detail">{entry.detail}</span>
@@ -420,7 +447,7 @@ function PaletteInner({ initialMode }: { initialMode: PaletteMode }): React.JSX.
 
         <div className="palette__footer">
           <span className="palette__hint">
-            <kbd>↑</kbd> <kbd>↓</kbd> navigate
+            <kbd>↑</kbd> <kbd>↓</kbd> move
           </span>
           <span className="palette__hint">
             <kbd>↵</kbd> select

@@ -5,7 +5,6 @@ import { getRegistry } from '@/bootstrap'
 import { invoke } from '@/services/client'
 import { useStore } from '@/state/store'
 import { ContextMenu } from '@/components/context-menu/ContextMenu'
-import { DocStatsModal } from '@/components/DocStatsModal'
 import { MediaViewerModal } from '@/components/MediaViewerModal'
 import { TerminalPanel } from '@/components/TerminalPanel'
 import { EditorPane } from '@/components/EditorPane'
@@ -176,7 +175,6 @@ export function App(): React.JSX.Element {
       <McpElicitModal />
       <McpSamplingModal />
       <McpPromptModal />
-      <DocStatsModal />
       <MediaViewerModal />
       <ContextMenu />
       <Toast />

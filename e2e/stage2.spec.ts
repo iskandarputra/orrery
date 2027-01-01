@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showFiles } from './helpers'
 
 /**
  * Search operators, vim mode and hover preview.
@@ -31,6 +31,7 @@ const settings = async (patch: Record<string, unknown>): Promise<void> => {
 }
 
 const open = async (name: string): Promise<void> => {
+  await showFiles(page)
   await page.locator('.tree-row--file', { hasText: name }).click()
   await expect(page.locator('.cm-content').first()).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(400)
@@ -74,35 +75,35 @@ test.afterAll(async () => {
 
 test('path: narrows to a directory', async () => {
   await search('NEEDLE')
-  expect((await files()).length).toBeGreaterThan(3)
+  await expect.poll(async () => (await files()).length, { timeout: 15_000 }).toBeGreaterThan(3)
 
   await search('NEEDLE path:src')
-  expect(await files()).toEqual(['code.ts'])
+  await expect.poll(files, { timeout: 15_000 }).toEqual(['code.ts'])
 })
 
 test('file: matches part of a name, anywhere', async () => {
   await search('NEEDLE file:Kep')
-  expect(await files()).toEqual(['Kepler.md'])
+  await expect.poll(files, { timeout: 15_000 }).toEqual(['Kepler.md'])
 })
 
 test('a minus excludes', async () => {
   await search('NEEDLE -path:dist')
-  expect(await files()).not.toContain('built.js')
-  expect((await files()).length).toBeGreaterThan(0)
+  await expect.poll(files, { timeout: 15_000 }).not.toContain('built.js')
+  await expect.poll(async () => (await files()).length, { timeout: 15_000 }).toBeGreaterThan(0)
 })
 
 test('tag: finds the tag, and combines with free text', async () => {
   await search('tag:draft')
-  expect(await files()).toEqual(['Kepler.md'])
+  await expect.poll(files, { timeout: 15_000 }).toEqual(['Kepler.md'])
 
   // Both must be on the line, in either order.
   await search('tag:draft NEEDLE')
-  expect(await files()).toEqual(['Kepler.md'])
+  await expect.poll(files, { timeout: 15_000 }).toEqual(['Kepler.md'])
 })
 
 test('a filter with no search term lists what is in there', async () => {
   await search('path:dist')
-  expect(await files()).toEqual(['built.js'])
+  await expect.poll(files, { timeout: 15_000 }).toEqual(['built.js'])
 })
 
 test('an operator mid-typing is still ordinary text', async () => {

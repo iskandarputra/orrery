@@ -28,7 +28,7 @@ export function AiSection(): React.JSX.Element {
       </SettingRow>
       {a.provider === 'claude' && (
         <>
-          <SettingRow label="API key" description="From console.anthropic.com — stored locally">
+          <SettingRow label="API key" description="From console.anthropic.com, stored locally">
             <TextField
               value={a.apiKey}
               placeholder="sk-ant-…"
@@ -46,7 +46,7 @@ export function AiSection(): React.JSX.Element {
       )}
       {a.provider === 'ollama' && (
         <>
-          <SettingRow label="Ollama URL" description="Local server — private and offline">
+          <SettingRow label="Ollama URL" description="Local server: private and offline">
             <TextField
               value={a.ollamaUrl}
               placeholder="http://localhost:11434"
@@ -66,7 +66,7 @@ export function AiSection(): React.JSX.Element {
         <>
           <SettingRow
             label="Base URL"
-            description="Any OpenAI-compatible API — DeepSeek, Groq, OpenRouter, LM Studio"
+            description="Any OpenAI-compatible API: DeepSeek, Groq, OpenRouter, LM Studio"
           >
             <TextField
               value={a.compatUrl}
@@ -106,7 +106,7 @@ export function AiSection(): React.JSX.Element {
             <>
               <SettingRow
                 label="Embedding model"
-                description="Local Ollama model — run: ollama pull nomic-embed-text"
+                description="Local Ollama model, run: ollama pull nomic-embed-text"
               >
                 <TextField
                   value={a.embedModel}

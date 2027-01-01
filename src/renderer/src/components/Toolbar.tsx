@@ -308,14 +308,14 @@ export function Toolbar(): React.JSX.Element | null {
 
       <span className="toolbar__sep" />
 
-      {/* Format & Beautify */}
+      {/* Tidy */}
       <div className="toolbar__group">
         <button
           className="toolbar__btn"
-          title="Beautify & Unwrap Paragraphs (Ctrl+Shift+P > Unwrap)"
+          title="Tidy paragraphs: join hard-wrapped lines"
           onClick={formatAndUnwrapNote}
         >
-          <Icon name="sparkle" size={14} />
+          <Icon name="tidy" size={14} />
         </button>
       </div>
     </div>

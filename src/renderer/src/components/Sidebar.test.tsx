@@ -15,7 +15,7 @@ const fakeMain = {
 const tree: FileNode = { name: 'vault', path: '/vault', kind: 'directory', children: [] }
 
 const withSidebar = (
-  view: 'files' | 'git',
+  view: 'files' | 'git' | 'search' | 'bookmarks',
   { visible = true, open = false }: { visible?: boolean; open?: boolean } = {}
 ): void => {
   useStore.setState({
@@ -35,13 +35,24 @@ describe('Sidebar views', () => {
   it('shows the file tree on the files view', () => {
     withSidebar('files')
     const { container } = render(<Sidebar />)
-    expect(container.textContent).toContain('No Folder Open')
+    expect(container.textContent).toContain('No folder open')
   })
 
   it('shows source control on the git view', () => {
     withSidebar('git')
     const { container } = render(<Sidebar />)
     expect(container.textContent).toContain('Open a folder to see its changes.')
+  })
+
+  it('shows search and bookmarks, which are about the vault too', () => {
+    withSidebar('search', { open: true })
+    const search = render(<Sidebar />)
+    expect(search.container.querySelector('.gsearch__input')).not.toBeNull()
+    cleanup()
+
+    withSidebar('bookmarks', { open: true })
+    const pinned = render(<Sidebar />)
+    expect(pinned.container.textContent).toContain('Nothing pinned')
   })
 
   it('gives each view its own header', () => {

@@ -52,8 +52,6 @@
 .cm-line.cm-or-h5 {
   font-size: 0.94em;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--or-fg-muted);
   padding-top: 0.4em;
   padding-bottom: 0.1em;
@@ -62,8 +60,6 @@
 .cm-line.cm-or-h6 {
   font-size: 0.88em;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--or-fg-faint);
   padding-top: 0.35em;
   padding-bottom: 0.1em;
@@ -326,8 +322,6 @@
   font-family: var(--or-mono-font);
   font-size: 0.82em;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
   background: var(--or-accent-soft);
   padding: 1px 6px;
@@ -365,8 +359,6 @@
   font-family: var(--or-mono-font);
   font-size: 0.72em;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
   background: var(--or-accent-soft);
   padding: 1px 6px;
@@ -558,7 +550,7 @@
 .cm-tooltip-autocomplete ul li {
   padding: 5px 12px !important;
   font-family: var(--or-ui-font) !important;
-  font-size: 12.5px;
+  font-size: var(--or-text-sm);
 }
 
 .cm-tooltip-autocomplete ul li[aria-selected] {
@@ -596,7 +588,7 @@
   justify-content: center;
   cursor: text;
   color: var(--or-fg-faint);
-  font-size: 12px;
+  font-size: var(--or-text-xs);
   background: color-mix(in srgb, var(--or-panel-bg) 60%, transparent);
   border-radius: var(--or-radius-md);
   margin: 0.4em var(--or-line-pad, 2rem);
@@ -832,15 +824,13 @@
 }
 
 .cm-or-properties-title {
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--or-fg-faint);
 }
 
 .cm-or-properties-count {
-  font-size: 10px;
+  font-size: var(--or-text-xs);
   font-weight: 700;
   padding: 1px 5px;
   border-radius: var(--or-radius-full);
@@ -858,12 +848,12 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--or-text-xs);
   line-height: 1.5;
 }
 
 .cm-or-property-key {
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
   font-weight: 500;
   color: var(--or-fg-faint);
   min-width: 80px;
@@ -879,7 +869,7 @@
 .cm-or-property-val--pill {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 4px;
@@ -930,7 +920,7 @@
   justify-content: center;
   height: 1.4em;
   color: var(--or-fg-faint);
-  font-size: 13px;
+  font-size: var(--or-text-sm);
   line-height: 1;
   cursor: grab;
   opacity: 0;
@@ -979,10 +969,8 @@
 
 .cm-or-embed-title {
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--or-accent-text);
 }
 
@@ -1071,10 +1059,8 @@
   background: var(--or-panel-bg);
   color: var(--or-fg-muted);
   font-family: var(--or-ui-font);
-  font-size: 11px;
+  font-size: var(--or-text-xs);
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .cm-or-link-preview__body {
@@ -1098,7 +1084,7 @@
   background: var(--or-panel-bg);
   color: var(--or-fg-muted);
   font-family: var(--or-mono-font);
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
 }
 
 .cm-vim-panel input {
@@ -1151,7 +1137,7 @@
 .cm-or-property-drop {
   min-width: 24px;
   min-height: 24px;
-  font-size: 14px;
+  font-size: var(--or-text-md);
   line-height: 1;
 }
 
@@ -1159,7 +1145,7 @@
   min-height: 24px;
   margin-top: 2px;
   padding: 0 6px;
-  font-size: 11.5px;
+  font-size: var(--or-text-xs);
 }
 
 .cm-or-properties-card:hover .cm-or-property-drop,

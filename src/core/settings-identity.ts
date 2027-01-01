@@ -53,6 +53,7 @@ const APP_STATE = new Set<string>([
   'recentFolders',
   'lastOpenedFolder',
   'bookmarks',
+  'recentCommands',
   'sidebar',
   'rightPanel',
   'zoomLevel',

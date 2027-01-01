@@ -53,19 +53,11 @@ export type PaletteMode =
   | 'workspaces'
   | 'workspacesDelete'
   | 'recent'
+  | 'themes'
 
 /** Tabs of the right side panel. */
 export type SidePanel =
-  | 'outline'
-  | 'backlinks'
-  | 'outgoing'
-  | 'bookmarks'
-  | 'search'
-  | 'ai'
-  | 'stats'
-  | 'analysis'
-  | 'tags'
-  | 'mcp'
+  'outline' | 'backlinks' | 'outgoing' | 'ai' | 'stats' | 'analysis' | 'tags' | 'mcp'
 
 /** One run of code sharing a colour, as already worked out by the renderer. */
 export interface CodeSpan {
@@ -108,7 +100,7 @@ export interface UiSlice {
   settingsOpen: boolean
   /** The settings page on screen, kept between openings. */
   settingsSection: SettingsSection
-  /** Right side panel: outline (TOC), backlinks, search, AI, stats or analysis. */
+  /** Right side panel: everything about the note in front of you. */
   sidePanel: SidePanel | null
   /** Full-screen vault graph overlay. */
   graphOpen: boolean
@@ -154,8 +146,6 @@ export interface UiSlice {
   fileTreeSort: 'name' | 'modified'
   /** Zen / Focus distraction-free full mode. */
   zenMode: boolean
-  /** Document statistics drawer/modal. */
-  docStatsOpen: boolean
   /**
    * HTML files currently being read rather than edited, which of them may fetch
    * their remote pictures, and which of them are running their own code.
@@ -232,6 +222,8 @@ export interface UiSlice {
    * control was showing hid the sidebar instead of switching to it.
    */
   showSidebarView(view: Settings['sidebar']['view']): void
+  /** Show a view whatever is on screen; `showSidebarView` hides one already showing. */
+  openSidebarView(view: Settings['sidebar']['view']): void
   setSidebarWidth(width: number): void
   setRightPanelWidth(width: number): void
   /** The left column's share of a side-by-side diff. */
@@ -255,7 +247,6 @@ export interface UiSlice {
   setFileTreeFilter(filter: string): void
   setFileTreeSort(sort: 'name' | 'modified'): void
   toggleZenMode(): void
-  setDocStatsOpen(open: boolean): void
   /** Switch one HTML buffer between its source and the rendered page. */
   setHtmlReading(bufferId: string, reading: boolean): void
   toggleHtmlReading(bufferId: string): void
@@ -326,7 +317,6 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   terminalRequest: null,
   fileTreeSort: 'name',
   zenMode: false,
-  docStatsOpen: false,
   htmlReading: {},
   htmlRemote: {},
   htmlScripts: {},
@@ -388,21 +378,15 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   },
 
   searchVaultFor(query) {
-    get().setSidePanel('search')
-    set((s) => ({
-      sidePanel: 'search',
-      searchSeed: { query, token: s.searchSeed.token + 1 }
-    }))
+    get().openSidebarView('search')
+    set((s) => ({ searchSeed: { query, token: s.searchSeed.token + 1 } }))
   },
 
   searchInFolder(dir) {
     const root = get().rootPath
     const include = root ? folderInclude(relativeToRoot(root, dir)) : ''
-    get().setSidePanel('search')
-    set((s) => ({
-      sidePanel: 'search',
-      searchSeed: { query: '', include, token: s.searchSeed.token + 1 }
-    }))
+    get().openSidebarView('search')
+    set((s) => ({ searchSeed: { query: '', include, token: s.searchSeed.token + 1 } }))
   },
 
   toggleGraph() {
@@ -444,6 +428,12 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
     // Hiding leaves `view` alone, so reopening returns to what was last read.
     const hiding = sidebar.visible && sidebar.view === view
     get().updateSettings({ sidebar: { ...sidebar, visible: !hiding, view } })
+  },
+
+  openSidebarView(view) {
+    const { sidebar } = get().settings
+    if (sidebar.visible && sidebar.view === view) return
+    get().updateSettings({ sidebar: { ...sidebar, visible: true, view } })
   },
 
   setSidebarWidth(width) {
@@ -537,10 +527,6 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
 
   toggleZenMode() {
     set((s) => ({ zenMode: !s.zenMode }))
-  },
-
-  setDocStatsOpen(open) {
-    set({ docStatsOpen: open })
   },
 
   setHtmlReading(bufferId, reading) {

@@ -35,12 +35,21 @@
   --or-editor-line-height: 1.7;
   --or-editor-font-family: var(--or-prose-font);
 
+  /* The interface has five sizes of text and no others; `src/type-scale.test.ts`
+     holds it to that. There were seventeen, half of them half a pixel from the
+     next, and more than half of all text was under 12px. */
+  --or-text-xs: 12px;
+  --or-text-sm: 13px;
+  --or-text-md: 14px;
+  --or-text-lg: 17px;
+  --or-text-xl: 22px;
+
   /* Radius tokens */
-  --or-radius-xs: 4px;
-  --or-radius-sm: 6px;
-  --or-radius-md: 8px;
-  --or-radius-lg: 12px;
-  --or-radius-xl: 16px;
+  --or-radius-xs: 3px;
+  --or-radius-sm: 5px;
+  --or-radius-md: 6px;
+  --or-radius-lg: 8px;
+  --or-radius-xl: 10px;
   --or-radius-full: 9999px;
 
   /* Elevation Shadows */

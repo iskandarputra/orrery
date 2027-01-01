@@ -1006,15 +1006,49 @@ const SURFACES: Surface[] = [
     }
   },
   {
-    name: 'document statistics',
-    root: '.doc-stats-modal',
+    name: 'statistics and tags',
+    root: '.rpanel',
     open: async () => {
-      await page.locator('.header-stats-pill').click()
-      await expect(page.locator('.doc-stat-card').first()).toBeVisible()
+      await page.locator('.status-bar__stats-btn').click()
+      await expect(page.locator('.rpanel-stats__row').first()).toBeVisible()
     },
     close: async () => {
-      await page.locator('.doc-stats-modal .icon-btn').click()
-      await expect(page.locator('.doc-stats-modal')).toBeHidden()
+      await showOutline()
+    }
+  },
+  {
+    name: 'vault search',
+    root: '.sidebar',
+    open: async () => {
+      await runCommand('view.toggleSearch')
+      await page.locator('.gsearch__input').fill('Index')
+      await page.locator('.gsearch__input').press('Enter')
+      await expect(page.locator('.result-group__file').first()).toBeVisible({ timeout: 15_000 })
+    },
+    close: showFiles
+  },
+  {
+    name: 'note menu',
+    root: '.ctx-menu',
+    open: async () => {
+      await page.locator('.header-bar__more').click()
+      await expect(page.locator('.ctx-menu__hint').first()).toBeVisible()
+    },
+    close: async () => {
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.ctx-menu')).toHaveCount(0)
+    }
+  },
+  {
+    name: 'theme picker',
+    root: '.palette',
+    open: async () => {
+      await runCommand('view.changeTheme')
+      await expect(page.locator('.palette__item').first()).toBeVisible()
+    },
+    close: async () => {
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.palette')).toBeHidden()
     }
   },
   {
@@ -1297,7 +1331,7 @@ const SURFACES: Surface[] = [
   },
   {
     name: 'bookmarks',
-    root: '.rpanel',
+    root: '.sidebar',
     open: async () => {
       await page.locator('.tree-row--file', { hasText: 'Index.md' }).click()
       await runCommand('note.toggleBookmark')
@@ -1306,8 +1340,7 @@ const SURFACES: Surface[] = [
     },
     close: async () => {
       await page.locator('.bookmarks__drop').first().click()
-      await runCommand('view.toggleOutline')
-      await expect(page.locator('.outline-filter__input')).toBeVisible()
+      await showFiles()
     }
   },
   {

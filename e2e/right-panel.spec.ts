@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, openVault } from './helpers'
+import { launchApp, openVault, showPanel } from './helpers'
 
 let app: ElectronApplication
 let page: Page
@@ -72,7 +72,7 @@ test('closing the panel is remembered across a restart', async () => {
   await expect(page.locator('.rpanel')).toBeHidden()
 })
 
-test('the rail shows every view at once, in a column', async () => {
+test('the rail shows every group at once, in a column', async () => {
   // Reopen through the same path a user would.
   await page.evaluate(async () => {
     const current = await window.orrery.invoke('settings:get', undefined)
@@ -110,11 +110,11 @@ test('the rail shows every view at once, in a column', async () => {
     }
   })
 
-  // Ten, not eleven: source control moved to the left sidebar, beside the file
-  // tree its work is done on.
-  expect(rail.count, 'every view has a tab').toBe(10)
+  // Four, over the eight views: what the note holds, what it is joined to, its
+  // facts, and what can be asked about it.
+  expect(rail.count, 'every group has a button').toBe(4)
   expect(rail.columns, 'the rail is one column').toBe(1)
-  expect(rail.lines, 'each tab on its own line').toBe(10)
+  expect(rail.lines, 'each tab on its own line').toBe(4)
   expect(rail.allInside, 'all of them fit at the panel minimum width').toBe(true)
   expect(rail.scrolls, 'the column does not need to scroll').toBe(false)
   expect(rail.tooSmall, 'each tab is a 24px target').toBe(0)
@@ -168,15 +168,43 @@ test('the rail outlives the panel and reopens it', async () => {
   await expect(page.locator('.rpanel')).toBeHidden()
   await expect(page.locator('.rpanel-rail')).toBeVisible()
 
-  await page.locator('.rpanel__tab[aria-label="Search"]').click()
+  await page.locator('.rpanel__tab[aria-label="Links"]').click()
   await expect(page.locator('.rpanel')).toBeVisible()
-  await expect(page.locator('.rpanel__tab--active')).toHaveAttribute('aria-label', 'Search')
+  await expect(page.locator('.rpanel__tab--active')).toHaveAttribute('aria-label', 'Links')
 
   // And the same icon closes it again, the way clicking the open view does.
-  await page.locator('.rpanel__tab[aria-label="Search"]').click()
+  await page.locator('.rpanel__tab[aria-label="Links"]').click()
   await expect(page.locator('.rpanel')).toBeHidden()
   await page.locator('.rpanel__tab[aria-label="Outline"]').click()
   await expect(page.locator('.rpanel')).toBeVisible()
+})
+
+test('a group opens on the view it was left on', async () => {
+  await showPanel(page, 'Links', 'Related')
+  await showPanel(page, 'Outline')
+  await showPanel(page, 'Links')
+  await expect(page.locator('.rpanel__view--active')).toHaveText('Related')
+  await showPanel(page, 'Outline')
+})
+
+test('in a narrow window the panel lies over the editor, not beside it', async () => {
+  const editor = (): Promise<number> =>
+    page.locator('.editor-host').evaluate((el) => Math.round(el.getBoundingClientRect().width))
+  const size = page.viewportSize()!
+  await expect(page.locator('.rpanel')).toBeVisible()
+  const beside = await editor()
+
+  await page.setViewportSize({ width: 1000, height: 700 })
+  const open = await editor()
+  await page.locator('.rpanel__close-btn').click()
+  await expect(page.locator('.rpanel')).toBeHidden()
+  // Opening it costs the page nothing, where it used to leave 352px.
+  expect(open).toBe(await editor())
+
+  await page.setViewportSize(size)
+  // And with room to spare it still takes its own column.
+  expect(await editor()).toBeGreaterThan(beside)
+  await showPanel(page, 'Outline')
 })
 
 /**
@@ -187,13 +215,12 @@ test('the rail outlives the panel and reopens it', async () => {
  * Clicked through the rail rather than driven over IPC, which is how the gap
  * went unnoticed by every MCP test.
  */
-for (const { tab, button, page: heading } of [
-  { tab: 'Tools', button: 'Settings → MCP', page: 'MCP' },
-  { tab: 'AI', button: 'Configure AI Provider', page: 'AI Assistant' }
+for (const { view, button, page: heading } of [
+  { view: 'Tools', button: 'Settings → MCP', page: 'MCP' },
+  { view: 'Chat', button: 'Choose a provider', page: 'AI Assistant' }
 ]) {
-  test(`the empty ${tab} panel opens settings on ${heading}`, async () => {
-    const view = page.locator(`.rpanel__tab[aria-label="${tab}"]`)
-    if ((await view.getAttribute('aria-selected')) !== 'true') await view.click()
+  test(`the empty ${view} panel opens settings on ${heading}`, async () => {
+    await showPanel(page, 'AI', view)
     await page.getByRole('button', { name: button }).click()
     await expect(page.locator('.settings h2')).toHaveText(heading)
     await page.keyboard.press('Escape')

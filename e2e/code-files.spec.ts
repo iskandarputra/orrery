@@ -143,12 +143,10 @@ test('code uses the full width, prose keeps its column', async () => {
 
 test('prose counters go quiet on code', async () => {
   await open('Note.md')
-  await expect(page.locator('.header-stats-pill')).toBeVisible()
   await expect(page.locator('.status-bar__stats-btn')).toBeVisible()
 
   await open('data.json')
   // "6 words · 1 min read" on a JSON file is a number nobody can use.
-  await expect(page.locator('.header-stats-pill')).toHaveCount(0)
   await expect(page.locator('.status-bar__stats-btn')).toHaveCount(0)
 })
 

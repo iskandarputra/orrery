@@ -60,12 +60,6 @@ export function AnalyticsView(): React.JSX.Element | null {
           <div className="graph__title-group">
             <Icon name="bar-chart" size={16} />
             <span className="graph__title">Vault Analytics</span>
-            {analysis && (
-              <span className="graph__status-pill">
-                {formatNumber(analysis.stats.notes)} notes · {formatNumber(analysis.stats.links)}{' '}
-                links
-              </span>
-            )}
           </div>
           <div className="graph__header-controls">
             <button
@@ -137,7 +131,7 @@ function AnalyticsBody({
           </h3>
           <NoteList
             heading="Orphans"
-            hint="No links in or out — nothing will lead you back here."
+            hint="No links in or out: nothing will lead you back here."
             notes={insights.orphans}
             empty="No orphaned notes."
             format={(n) => `${formatNumber(n.score)} words`}

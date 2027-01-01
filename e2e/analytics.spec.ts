@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showPanel } from './helpers'
 
 let app: ElectronApplication
 let page: Page
@@ -28,9 +28,7 @@ const VAULT: Record<string, string> = {
 
 /** Open the right panel on its Analysis tab, whatever state it was left in. */
 async function openAnalysisTab(): Promise<void> {
-  await runCommand('view.toggleBacklinks') // any tab: only 'backlinks' would close it
-  await page.waitForSelector('.rpanel')
-  await page.locator('.rpanel__tab[aria-label="Analysis"]').click()
+  await showPanel(page, 'Links', 'Related')
   await page.waitForSelector('.note-analysis')
 }
 
@@ -152,7 +150,7 @@ test('the note panel analyses the open note', async () => {
   const body = (await page.locator('.note-analysis').textContent()) ?? ''
   expect(body).toContain('Links in')
   expect(body).toContain('Neighbours')
-  expect(body).toContain('of 11 by influence')
+  expect(body).toContain('Rank by influence, of 11')
   // Its neighbours are the notes it links with.
   expect(await page.locator('.note-analysis__list .analytics__row').count()).toBeGreaterThan(0)
 })

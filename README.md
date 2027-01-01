@@ -91,14 +91,15 @@ from your template if it does not exist yet; another inserts any template at
 the cursor. The folders and the date format are in **Settings → Notes**.
 
 **Version history.** Every save keeps a snapshot, outside your vault so it
-never clutters the folder. **Version History** lists them with a preview of
+never clutters the folder. **Version history** lists them with a preview of
 each, and restoring one is an ordinary edit: `Ctrl+Z` takes it back, and nothing
 changes on disk until you save.
 
 **Room to think.** **Zen mode** clears away everything but the text. **Focus
 mode** dims every line but the one you are on, and **typewriter mode** keeps
-that line in the middle of the screen. **Beautify** tidies a note and joins
-hard-wrapped paragraphs back into one line each.
+that line in the middle of the screen. **Tidy paragraphs**
+joins hard-wrapped paragraphs back into one line each. All four are in the
+command palette.
 
 **Vim keys**, if you want them: one toggle in **Settings → Editor**, applying to
 prose and code alike.
@@ -117,14 +118,16 @@ it. Links inside code fences stay as text, since a snippet showing the syntax is
 documentation rather than a reference. Hovering a wikilink shows the note it
 points at, rendered, without leaving the one you are reading.
 
-The panel on the right gathers what is known about the note in front of you.
-**Links** (`Ctrl+Shift+B`) lists every note pointing at this one, and every
-importing source file too when the include-code graph setting is on, with the
-line each mention sits on. **Outgoing** does the reverse, and names the links
-that lead nowhere yet, which is usually where the next note comes from.
-**Outline** (`Ctrl+Shift+U`), **Tags**, **Bookmarks**, word **Stats** and a
-per-note **Analysis** each have a tab. The panel starts closed and the rail
-beside it keeps every view one click away.
+The left side is about the vault: files, search, changes, bookmarks and the
+graph, one icon each. The panel on the right is about the note in front of you,
+in four parts. **Outline** (`Ctrl+Shift+U`) is its headings. **Links**
+(`Ctrl+Shift+B`) lists every note pointing at this one, and every importing
+source file too when the include-code graph setting is on, with the line each
+mention sits on; **Outgoing** does the reverse, and names the links that lead
+nowhere yet, which is usually where the next note comes from; **Related**
+suggests links you have not made. **Info** has the word count and the vault's
+tags, and **AI** the chat and its tools. The panel starts closed, and in a narrow
+window it lies over the note rather than squeezing it.
 
 **Search** (`Ctrl+Shift+F`) covers every text file in the vault, code included,
 and the text inside PDFs. Match case, whole word, regular expressions, and
@@ -165,7 +168,7 @@ ones that would split the vault in two if they went.
 **Canvases** are boards of cards: notes, text and links between them, on a
 surface you can pan and zoom. They are saved as [JSON Canvas](https://jsoncanvas.org),
 the same `.canvas` format Obsidian uses, so a board moves between the two
-without conversion. **Canvas from This Note's Cluster** starts one from the
+without conversion. **Canvas from this note's cluster** starts one from the
 graph: it finds the notes that belong with the one you are reading and lays
 them out with their links already drawn. **Map of Content** does the same as a
 note, a list of the cluster you can keep editing.
@@ -214,7 +217,7 @@ the file goes to the window you have, in front of whatever was open.
 
 ![A side-by-side diff with a minimap, the source control panel listing the changed file, and the terminal running git](docs/screenshots/diff-terminal.png)
 
-**Git is built in.** Source Control lists **Staged Changes** and **Changes** as
+**Git is built in.** Source control lists **Staged Changes** and **Changes** as
 sections of their own, with how many lines each file adds and removes, and the
 total on the section header. Stage, unstage, discard, commit. The icon on the
 rail counts the changed files, so you know there is something to commit
@@ -268,8 +271,8 @@ opens on excalidraw.com and one made there opens here.
 ### Web pages, read or edited
 
 A `.html` file opens as source, highlighted, and the **Read** switch in the
-header renders it, with `Ctrl+Shift+V` or **View → View Mode → Toggle HTML
-Preview**. It renders what is in the buffer rather than what is on disk, so an
+header renders it, with `Ctrl+Shift+V` or **View → View mode → Toggle HTML
+preview**. It renders what is in the buffer rather than what is on disk, so an
 edit shows without a save, and switching back finds the same document with its
 cursor and undo history intact. Reading is remembered per file: turning it on
 for one page does not change how the next one opens, and it does not touch the
@@ -362,7 +365,7 @@ Orrery speaks the Model Context Protocol in both directions. Full details in
 
 **It connects to your MCP servers.** Paste the `mcpServers` block you already
 use in Claude Desktop, Claude Code or VS Code into **Settings → MCP**, and
-their tools, resources and prompts appear in the Tools panel, in the command
+their tools, resources and prompts appear under **AI → Tools**, in the command
 palette, and to the assistant. Any tool can be filled in and run by hand, which
 is how you find out what one does before letting a model call it.
 

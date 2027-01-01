@@ -78,7 +78,7 @@ test('the native tooltip is suppressed while hovering, and restored after', asyn
   // Both at once would mean the app's tooltip and then a second copy from the
   // operating system on top of it. The attribute has to come back, because it
   // is what assistive technology and half the tests read.
-  const button = page.locator('.sidebar__actions button').filter({ hasText: '' }).nth(3)
+  const button = page.locator('.sidebar__actions button').filter({ hasText: '' }).nth(2)
   const box = (await page.locator('button[title="Refresh files"]').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await expect(page.locator('.tip')).toBeVisible({ timeout: 5_000 })
@@ -99,6 +99,31 @@ test('the native tooltip is suppressed while hovering, and restored after', asyn
   // tests read.
   await expect(page.locator('button[title="Refresh files"]')).toHaveCount(1)
   expect(await button.getAttribute('aria-label')).toBeNull()
+})
+
+test('pressing a button that opens a menu does not leave its tooltip behind', async () => {
+  await page.locator('.tree-row--file', { hasText: 'Index.md' }).click()
+  const more = page.locator('.header-bar__more')
+  await expect(more).toBeVisible()
+  const box = (await more.boundingBox())!
+  await more.click()
+  await expect(page.locator('.ctx-menu')).toBeVisible()
+  // Still on the button, over its icon and off it again.
+  await page.mouse.move(box.x + 3, box.y + 3)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(500)
+  await expect(page.locator('.tip')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+})
+
+test('a menu under a button on the left edge stays inside the window', async () => {
+  await page.locator('.sidebar__actions button[title="More file actions"]').click()
+  const menu = page.locator('.ctx-menu')
+  await expect(menu).toBeVisible()
+  // Lined up with the right of its button, it started 20px off the window.
+  expect((await menu.boundingBox())!.x).toBeGreaterThanOrEqual(0)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
 })
 
 test('a tooltip stays on screen at the edges', async () => {

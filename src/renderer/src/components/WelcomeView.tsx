@@ -1,169 +1,132 @@
 import { useEffect, useState } from 'react'
-import { basename } from '@core/paths'
+import { basename, dirname } from '@core/paths'
+import { formatShortcut, shortcutFor } from '@shared/shortcuts'
+import { getRegistry } from '@/bootstrap'
 import { invoke } from '@/services/client'
 import { useStore } from '@/state/store'
-import { Icon, type IconName } from './Icon'
+import { FileTypeIcon } from './FileIcon'
+import { Icon } from './Icon'
 import { Logo } from './Logo'
 
-const ACTIONS: {
-  label: string
-  hint: string
-  icon: IconName
-  desc: string
-  run: (s: ReturnType<typeof useStore.getState>) => void
-}[] = [
-  {
-    label: 'New Note',
-    hint: 'Ctrl N',
-    icon: 'file-plus',
-    desc: 'Create an untitled note in the editor',
-    run: (s) => s.newUntitled()
-  },
-  {
-    label: 'Open File',
-    hint: 'Ctrl O',
-    icon: 'file-text',
-    desc: 'Open a markdown file from disk',
-    run: (s) => void s.openFileDialog()
-  },
-  {
-    label: 'Open Vault Folder',
-    hint: 'Ctrl ⇧ O',
-    icon: 'folder-open',
-    desc: 'Open a folder as your knowledge base',
-    run: (s) => void s.openFolder()
-  },
-  {
-    label: 'Command Palette',
-    hint: 'Ctrl ⇧ P',
-    icon: 'keyboard',
-    desc: 'Search all commands and shortcuts',
-    run: (s) => s.openPalette('commands')
-  }
+const ACTIONS: { label: string; command: string }[] = [
+  { label: 'New note', command: 'file.new' },
+  { label: 'Open a file', command: 'file.open' },
+  { label: 'Open a folder', command: 'workspace.openFolder' },
+  { label: 'All commands', command: 'app.commandPalette' }
 ]
 
 const CHEATSHEET = [
-  { syntax: '# Heading 1', effect: 'H1 Title' },
-  { syntax: '**bold** / *italic*', effect: 'Bold / Italic text' },
-  { syntax: '==highlight==', effect: 'Marker pen highlight' },
-  { syntax: '- [ ] Task item', effect: 'Interactive checklist' },
-  { syntax: '[[Note Title]]', effect: 'Wikilink to note' },
-  { syntax: '> [!NOTE]', effect: 'Admonition callout box' },
-  { syntax: '$$ E = mc^2 $$', effect: 'KaTeX Math formula' },
-  { syntax: '```mermaid', effect: 'Flowchart / Diagram' }
+  { syntax: '# Heading 1', effect: 'Heading' },
+  { syntax: '**bold** / *italic*', effect: 'Bold / italic' },
+  { syntax: '==highlight==', effect: 'Highlight' },
+  { syntax: '- [ ] Task item', effect: 'Checkbox' },
+  { syntax: '[[Note Title]]', effect: 'Link to a note' },
+  { syntax: '> [!NOTE]', effect: 'Callout' },
+  { syntax: '$$ E = mc^2 $$', effect: 'Maths' },
+  { syntax: '```mermaid', effect: 'Diagram' }
 ]
 
+/** One thing to go back to: its name, and where it is for telling two apart. */
+function Recent({ path, onOpen }: { path: string; onOpen(): void }): React.JSX.Element {
+  return (
+    <button className="welcome__row" title={path} onClick={onOpen}>
+      <span className="welcome__name">{basename(path)}</span>
+      <span className="welcome__where">{dirname(path)}</span>
+    </button>
+  )
+}
+
+/**
+ * What is on screen when no file is open.
+ *
+ * A way back to what was being worked on, then the three ways to start. It was
+ * a slogan over four cards, which is a page for somebody deciding whether to
+ * download the app rather than for somebody who has.
+ */
 export function WelcomeView(): React.JSX.Element {
   const openPaths = useStore((s) => s.openPaths)
   const openFolder = useStore((s) => s.openFolder)
+  const rootPath = useStore((s) => s.rootPath)
   const recentFolders = useStore((s) => s.settings.recentFolders)
+  const keybindings = useStore((s) => s.settings.keybindings)
   const [recentFiles, setRecentFiles] = useState<string[]>([])
-  const [showCheatSheet, setShowCheatSheet] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   useEffect(() => {
     void invoke('app:getRecentFiles', undefined).then(setRecentFiles)
   }, [])
 
+  // The folder already open is in the sidebar beside this.
+  const folders = recentFolders.filter((path) => path !== rootPath).slice(0, 5)
+
   return (
     <div className="welcome">
-      <div className="welcome__hero">
-        <Logo size={56} />
-        <div className="welcome__title">
-          <h1 className="welcome__wordmark">orrery</h1>
-          <p className="welcome__tagline">
-            High-performance, live-preview markdown editor &amp; knowledge base
-          </p>
-        </div>
-      </div>
-
-      <div className="welcome__actions-grid">
-        {ACTIONS.map((a) => (
-          <button
-            key={a.label}
-            className="welcome__action-card"
-            onClick={() => a.run(useStore.getState())}
-          >
-            <div className="welcome__action-card-header">
-              <span className="welcome__action-icon">
-                <Icon name={a.icon} size={18} />
-              </span>
-              <kbd className="welcome__action-kbd">{a.hint}</kbd>
-            </div>
-            <span className="welcome__action-label">{a.label}</span>
-            <span className="welcome__action-desc">{a.desc}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="welcome__lists">
-        {recentFolders.length > 0 && (
-          <div className="welcome__recent-col">
-            <div className="welcome__col-header">
-              <Icon name="folder" size={14} />
-              <h2>Recent Vaults</h2>
-            </div>
-            <div className="welcome__recent-items">
-              {recentFolders.slice(0, 5).map((path) => (
-                <button
-                  key={path}
-                  className="welcome__recent-item"
-                  title={path}
-                  onClick={() => void openFolder(path)}
-                >
-                  <Icon name="folder" size={14} className="welcome__recent-icon" />
-                  <div className="welcome__recent-meta">
-                    <span className="welcome__recent-name">{basename(path)}</span>
-                    <span className="welcome__recent-path">{path}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      <div className="welcome__column">
+        <h1 className="welcome__title">
+          <Logo size={32} />
+          Orrery
+        </h1>
 
         {recentFiles.length > 0 && (
-          <div className="welcome__recent-col">
-            <div className="welcome__col-header">
-              <Icon name="file-text" size={14} />
-              <h2>Recent Notes</h2>
-            </div>
-            <div className="welcome__recent-items">
-              {recentFiles.slice(0, 5).map((path) => (
-                <button
-                  key={path}
-                  className="welcome__recent-item"
-                  title={path}
-                  onClick={() => void openPaths([path])}
-                >
-                  <Icon name="file-text" size={14} className="welcome__recent-icon" />
-                  <div className="welcome__recent-meta">
-                    <span className="welcome__recent-name">{basename(path)}</span>
-                    <span className="welcome__recent-path">{path}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Markdown Cheat Sheet Drawer / Toggle */}
-      <div className="welcome__cheatsheet-section">
-        <button className="welcome__cheatsheet-toggle" onClick={() => setShowCheatSheet((s) => !s)}>
-          <Icon name="markdown" size={15} />
-          <span>Markdown Syntax Guide</span>
-          <Icon name={showCheatSheet ? 'chevron-up' : 'chevron-down'} size={13} />
-        </button>
-        {showCheatSheet && (
-          <div className="welcome__cheatsheet-grid">
-            {CHEATSHEET.map((c) => (
-              <div key={c.syntax} className="welcome__cheatsheet-row">
-                <code>{c.syntax}</code>
-                <span>{c.effect}</span>
+          <section className="welcome__section">
+            <h2>Recent files</h2>
+            {recentFiles.slice(0, 5).map((path) => (
+              <div className="welcome__recent" key={path}>
+                <FileTypeIcon fileName={basename(path)} size={15} />
+                <Recent path={path} onOpen={() => void openPaths([path])} />
               </div>
             ))}
-          </div>
+          </section>
         )}
+
+        {folders.length > 0 && (
+          <section className="welcome__section">
+            <h2>Recent folders</h2>
+            {folders.map((path) => (
+              <div className="welcome__recent" key={path}>
+                <Icon name="folder" size={15} className="welcome__folder" />
+                <Recent path={path} onOpen={() => void openFolder(path)} />
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="welcome__section">
+          <h2>Start</h2>
+          {ACTIONS.map((a) => {
+            const keys = shortcutFor(a.command, keybindings)
+            return (
+              <button
+                key={a.command}
+                className="welcome__row"
+                onClick={() => getRegistry()?.execute(a.command)}
+              >
+                <span className="welcome__name">{a.label}</span>
+                {keys && <kbd>{formatShortcut(keys)}</kbd>}
+              </button>
+            )
+          })}
+          <button
+            className="welcome__row"
+            aria-expanded={guideOpen}
+            onClick={() => setGuideOpen((open) => !open)}
+          >
+            <span className="welcome__name">Markdown guide</span>
+            <Icon name={guideOpen ? 'chevron-up' : 'chevron-down'} size={13} />
+          </button>
+          {guideOpen && (
+            <dl className="welcome__guide">
+              {CHEATSHEET.map((c) => (
+                <div key={c.syntax}>
+                  <dt>{c.effect}</dt>
+                  <dd>
+                    <code>{c.syntax}</code>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
       </div>
     </div>
   )

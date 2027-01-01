@@ -11,7 +11,7 @@ export function MarkdownSection(): React.JSX.Element {
       <h3 className="set-group">Live preview</h3>
       <SettingRow
         label="Live preview"
-        description="Render formatting inline while editing — headings, bold, links and more"
+        description="Render formatting inline while editing: headings, bold, links and more"
       >
         <Toggle
           checked={m.livePreview}
@@ -43,7 +43,7 @@ export function MarkdownSection(): React.JSX.Element {
       </SettingRow>
       <SettingRow
         label="Reflow paragraphs"
-        description="Fill the canvas width like a preview — soft line breaks become spaces"
+        description="Fill the canvas width like a preview: soft line breaks become spaces"
       >
         <Toggle
           checked={m.reflowParagraphs}

@@ -175,7 +175,7 @@ function ServerCard({
                   title={prompt.description || 'Use this prompt in the chat'}
                   onClick={() => void runPrompt(server.id, prompt.name)}
                 >
-                  <Icon name="sparkle" size={12} />
+                  <Icon name="chat" size={12} />
                   <span>{prompt.title || prompt.name}</span>
                 </button>
               ))}

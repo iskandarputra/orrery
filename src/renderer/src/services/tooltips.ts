@@ -57,6 +57,8 @@ export function startTooltips(): () => void {
     bubble = null
   }
 
+  let pressed: HTMLElement | null = null
+
   const show = (el: HTMLElement, label: string): void => {
     bubble?.remove()
     bubble = document.createElement('div')
@@ -136,13 +138,14 @@ export function startTooltips(): () => void {
       hide()
       return
     }
-    if (found === host) return
+    if (found === host || found === pressed) return
     consider(found)
   }
 
   const onOut = (event: Event): void => {
     const related = (event as MouseEvent).relatedTarget
-    if (related instanceof Node && host?.contains(related)) return
+    if (related instanceof Node && (host ?? pressed)?.contains(related)) return
+    pressed = null
     hide()
   }
 
@@ -150,9 +153,18 @@ export function startTooltips(): () => void {
   // the ways an element stops being the thing under the pointer.
   const onLeaveWindow = (): void => hide()
 
+  // Pressed, and told nothing more until the pointer leaves it. The next
+  // `pointerover` inside the same button brought the tooltip back, on top of
+  // the menu the press had just opened.
+  const onPress = (event: Event): void => {
+    hide()
+    const target = event.target
+    pressed = target instanceof Element ? target.closest<HTMLElement>('button') : null
+  }
+
   document.addEventListener('pointerover', onOver, true)
   document.addEventListener('pointerout', onOut, true)
-  document.addEventListener('pointerdown', onLeaveWindow, true)
+  document.addEventListener('pointerdown', onPress, true)
   document.addEventListener('keydown', onLeaveWindow, true)
   window.addEventListener('blur', onLeaveWindow)
   window.addEventListener('scroll', onLeaveWindow, true)
@@ -161,7 +173,7 @@ export function startTooltips(): () => void {
     hide()
     document.removeEventListener('pointerover', onOver, true)
     document.removeEventListener('pointerout', onOut, true)
-    document.removeEventListener('pointerdown', onLeaveWindow, true)
+    document.removeEventListener('pointerdown', onPress, true)
     document.removeEventListener('keydown', onLeaveWindow, true)
     window.removeEventListener('blur', onLeaveWindow)
     window.removeEventListener('scroll', onLeaveWindow, true)

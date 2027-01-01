@@ -425,7 +425,7 @@ export function DiffView({ bufferId }: { bufferId: string }): React.JSX.Element 
       </div>
 
       {diff?.binary && (
-        <p className="diff__note">Binary file — there is nothing to show line by line.</p>
+        <p className="diff__note">Binary file: there is nothing to show line by line.</p>
       )}
     </div>
   )

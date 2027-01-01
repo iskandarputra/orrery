@@ -29,7 +29,7 @@ async function openPanel(): Promise<void> {
  * a header toggles it rather than switching to it, and a click on one that is
  * already open would close it.
  */
-async function setSection(name: 'Changes' | 'Graph', open: boolean): Promise<void> {
+async function setSection(name: 'Changes' | 'History', open: boolean): Promise<void> {
   // By name rather than text: "Staged Changes" contains "Changes".
   const header = page.locator(`[data-section="${name.toLowerCase()}"] .scm__section-toggle`)
   if ((await header.getAttribute('aria-expanded')) !== String(open)) await header.click()
@@ -256,7 +256,7 @@ test('an untracked file diffs as all additions', async () => {
 
 test('the graph section shows the history', async () => {
   await openPanel()
-  await setSection('Graph', true)
+  await setSection('History', true)
 
   const graph = page.locator('.gitgraph')
   await expect(graph).toBeVisible({ timeout: 10_000 })
@@ -268,7 +268,7 @@ test('the graph section shows the history', async () => {
   await expect(graph.locator('.gitgraph__ref').first()).toBeVisible()
 
   // Closing the graph hides it and leaves the changes where they were.
-  await setSection('Graph', false)
+  await setSection('History', false)
   await expect(graph).toBeHidden()
   await expect(page.locator('[data-section="changes"] .scm__section-toggle')).toHaveAttribute(
     'aria-expanded',
@@ -289,7 +289,7 @@ test('a branch is drawn in its own lane', async () => {
   git('commit', '-qm', 'work on main')
 
   await openPanel()
-  await setSection('Graph', true)
+  await setSection('History', true)
   await expect(page.locator('.gitgraph')).toBeVisible({ timeout: 10_000 })
   await expect(page.locator('.gitgraph')).toContainText('work on the side')
 
@@ -312,7 +312,7 @@ test('a lane crossing a row is drawn without a gap in it', async () => {
   // Measured on the rendered geometry rather than on the markup: what matters
   // is that the painted segments meet, not how many elements say so.
   await openPanel()
-  await setSection('Graph', true)
+  await setSection('History', true)
   await expect(page.locator('.gitgraph')).toBeVisible({ timeout: 10_000 })
 
   const gaps = await page.evaluate(() => {

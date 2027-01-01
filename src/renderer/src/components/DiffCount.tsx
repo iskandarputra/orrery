@@ -19,7 +19,7 @@ export function DiffCount({ stat }: { stat?: DiffStat }): React.JSX.Element | nu
 
   if (stat.binary) {
     return (
-      <span className="scm-count scm-count--binary" title="Binary — its change is not in lines">
+      <span className="scm-count scm-count--binary" title="Binary: its change is not in lines">
         bin
       </span>
     )

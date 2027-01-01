@@ -125,8 +125,9 @@ test('collapsing takes the preview away and leaves the changes', async () => {
   await expect.poll(rulerWidth).toBe(COLLAPSED_WIDTH)
   expect(COLLAPSED_WIDTH).toBe(MINIMAP_WIDTH / 5)
   // ...and the change is still on it, in the colour it was.
+  // Waited for: the strip draws its marks again a moment after it widens.
+  await expect.poll(async () => (await bands()).count).toBe(1)
   const after = await bands()
-  expect(after.count).toBe(1)
   expect(after.colours).toEqual(before.colours)
   // The band widens with the strip, so it is a mark and not a hairline.
   expect(after.width).toBeGreaterThan(before.width)

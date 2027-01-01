@@ -516,7 +516,7 @@ const treeFile = (name: string): ReturnType<Page['locator']> =>
 
 test('a canvas laid out from a cluster', async () => {
   // Built by the app from the link graph rather than drawn for the picture:
-  // the board is what "Canvas from This Note's Cluster" makes of Mechanics.
+  // the board is what "Canvas from this note's cluster" makes of Mechanics.
   await treeFile('Mechanics.md').click()
   await expect(page.locator('.tab--active')).toContainText('Mechanics.md', { timeout: 15_000 })
   await command('canvas.fromCluster')
@@ -551,14 +551,14 @@ test('three panes, in a light theme', async () => {
   // From nothing, so the panes hold the three notes chosen here and not
   // whichever tabs the shots above happened to leave open.
   await page.locator('.tab--active').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Close All' }).click()
+  await page.getByRole('menuitem', { name: 'Close all' }).click()
   await expect(page.locator('.tab')).toHaveCount(0)
 
   await treeFile('Orbital mechanics.md').click()
   await expect(page.locator('.tab--active')).toContainText('Orbital mechanics.md')
   for (const name of ['Mechanics.md', 'Two-body problem.md']) {
     await treeFile(name).click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Open to the Side' }).click()
+    await page.getByRole('menuitem', { name: 'Open to the side' }).click()
   }
   await expect(page.locator('.editor-pane-host')).toHaveCount(3, { timeout: 15_000 })
   // Three columns need the width the file tree takes.

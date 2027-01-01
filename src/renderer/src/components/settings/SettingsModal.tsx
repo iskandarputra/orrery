@@ -35,7 +35,7 @@ const SECTIONS: {
     id: 'general',
     label: 'General',
     icon: 'sliders',
-    desc: 'Autosave, startup behavior',
+    desc: 'Autosave, startup behaviour',
     Body: GeneralSection
   },
   {
@@ -63,13 +63,13 @@ const SECTIONS: {
     id: 'appearance',
     label: 'Appearance',
     icon: 'palette',
-    desc: 'Themes, dark mode, accent colors',
+    desc: 'Themes, dark mode, accent colours',
     Body: AppearanceSection
   },
   {
     id: 'ai',
     label: 'AI Assistant',
-    icon: 'sparkle',
+    icon: 'chat',
     desc: 'Claude, Ollama, DeepSeek & compatible APIs',
     Body: AiSection
   },
@@ -132,10 +132,10 @@ export function SettingsModal(): React.JSX.Element | null {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="settings" role="dialog" aria-label="Settings Preferences">
+      <div className="settings" role="dialog" aria-label="Settings">
         <nav className="settings__nav">
           <div className="settings__nav-header">
-            <span className="settings__nav-title">Preferences</span>
+            <span className="settings__nav-title">Settings</span>
             <div className="settings__search-wrap">
               <Icon name="search" size={12} className="settings__search-icon" />
               <input

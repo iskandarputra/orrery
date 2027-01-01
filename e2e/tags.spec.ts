@@ -2,17 +2,11 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { closeCleanly, launchApp, openVault } from './helpers'
+import { closeCleanly, launchApp, openVault, showFiles, showPanel } from './helpers'
 
 let app: ElectronApplication
 let page: Page
 let vault: string
-
-async function runCommand(commandId: string): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, id) => {
-    BrowserWindow.getAllWindows()[0]?.webContents.send('menu:command', { commandId: id })
-  }, commandId)
-}
 
 test.beforeAll(async () => {
   vault = mkdtempSync(join(tmpdir(), 'orrery-tags-'))
@@ -46,9 +40,7 @@ test('tags render as pills, and code fences are left alone', async () => {
 })
 
 test('the tag pane counts notes per tag and searches on click', async () => {
-  await runCommand('view.toggleBacklinks')
-  await page.waitForSelector('.rpanel')
-  await page.locator('.rpanel__tab[aria-label="Tags"]').click()
+  await showPanel(page, 'Info', 'Tags')
   await page.waitForSelector('.tags-panel')
 
   // #rust is in two notes, #project in one — most used first.
@@ -63,7 +55,7 @@ test('the tag pane counts notes per tag and searches on click', async () => {
 })
 
 test('filtering the pane narrows the list', async () => {
-  await page.locator('.rpanel__tab[aria-label="Tags"]').click()
+  await showPanel(page, 'Info', 'Tags')
   await page.locator('.tags-panel__filter').fill('proj')
   await expect(page.locator('.tags-panel__tag')).toHaveCount(1)
   await expect(page.locator('.tags-panel__name')).toHaveText('#project')
@@ -71,6 +63,7 @@ test('filtering the pane narrows the list', async () => {
 })
 
 test('typing # offers tags the vault already uses', async () => {
+  await showFiles(page)
   await page.locator('.tree-row--file', { hasText: 'Gamma.md' }).click()
   await page.locator('.cm-content').click()
   await page.keyboard.press('Control+End')

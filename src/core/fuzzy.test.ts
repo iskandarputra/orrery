@@ -14,7 +14,7 @@ describe('fuzzyScore', () => {
 })
 
 describe('fuzzyFilter', () => {
-  const items = ['Toggle Sidebar', 'Toggle Outline Panel', 'Save', 'Open Graph View']
+  const items = ['Toggle sidebar', 'Toggle outline panel', 'Save', 'Open graph view']
   it('ranks and filters', () => {
     const r = fuzzyFilter('tog', items, (s) => s)
     expect(r).toHaveLength(2)

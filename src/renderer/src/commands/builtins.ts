@@ -73,22 +73,22 @@ function stepFontSize(state: AppState, by: number): void {
 export const builtinCommands: Command[] = [
   {
     id: 'file.new',
-    title: 'New File',
+    title: 'New file',
     run: ({ store }) => store().newUntitled()
   },
   {
     id: 'go.toLine',
-    title: 'Go to Line…',
+    title: 'Go to line…',
     run: ({ store }) => store().openPalette('line')
   },
   {
     id: 'go.toSymbol',
-    title: 'Go to Symbol…',
+    title: 'Go to symbol…',
     run: ({ store }) => store().openPalette('symbol')
   },
   {
     id: 'file.open',
-    title: 'Open File…',
+    title: 'Open file…',
     run: ({ store }) => store().openFileDialog()
   },
   {
@@ -101,7 +101,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'file.saveAs',
-    title: 'Save As…',
+    title: 'Save as…',
     run: ({ store }) => {
       const { activeId, save } = store()
       if (activeId) void save(activeId, { forceSaveAs: true })
@@ -109,12 +109,12 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'workspace.openFolder',
-    title: 'Open Folder…',
+    title: 'Open folder…',
     run: ({ store }) => store().openFolder()
   },
   {
     id: 'tab.close',
-    title: 'Close Tab',
+    title: 'Close tab',
     run: ({ store }) => {
       const { activeId, closeTab } = store()
       if (activeId) void closeTab(activeId)
@@ -122,7 +122,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleSidebar',
-    title: 'Toggle Sidebar',
+    title: 'Toggle sidebar',
     run: ({ store }) => store().toggleSidebar()
   },
   {
@@ -140,6 +140,36 @@ export const builtinCommands: Command[] = [
     title: 'Appearance: System',
     run: ({ store }) => store().setThemeMode('system')
   },
+  {
+    id: 'view.changeTheme',
+    title: 'Change theme…',
+    run: ({ store }) => store().openPalette('themes')
+  },
+  {
+    id: 'view.toggleZen',
+    title: 'Zen mode',
+    run: ({ store }) => store().toggleZenMode()
+  },
+  {
+    id: 'view.toggleFormattingBar',
+    title: 'Toggle formatting bar',
+    run: ({ store }) => store().toggleFormattingToolbar()
+  },
+  {
+    id: 'note.statistics',
+    title: 'Note statistics',
+    run: ({ store }) => store().setSidePanel('stats')
+  },
+  {
+    id: 'view.toggleTags',
+    title: 'Toggle tags panel',
+    run: ({ store }) => store().toggleSidePanel('tags')
+  },
+  {
+    id: 'view.toggleRelated',
+    title: 'Toggle related notes panel',
+    run: ({ store }) => store().toggleSidePanel('analysis')
+  },
   ...THEMES.map((t): Command => ({
     id: `theme.select.${t.id}`,
     title: `Theme: ${t.name} (${t.appearance})`,
@@ -147,22 +177,22 @@ export const builtinCommands: Command[] = [
   })),
   {
     id: 'app.openSettings',
-    title: 'Preferences…',
+    title: 'Settings…',
     run: ({ store }) => store().openSettings()
   },
   {
     id: 'view.toggleBacklinks',
-    title: 'Toggle Backlinks Panel',
+    title: 'Toggle backlinks panel',
     run: ({ store }) => store().toggleSidePanel('backlinks')
   },
   {
     id: 'view.toggleOutline',
-    title: 'Toggle Outline Panel',
+    title: 'Toggle outline panel',
     run: ({ store }) => store().toggleSidePanel('outline')
   },
   {
     id: 'view.toggleTerminal',
-    title: 'Toggle Terminal',
+    title: 'Toggle terminal',
     run: ({ store }) => store().toggleTerminal()
   },
   {
@@ -174,24 +204,24 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleGit',
-    title: 'Source Control',
+    title: 'Source control',
     // On the left, with the file tree, since the work it does is work on those
     // files. It was a right-hand panel until then.
     run: ({ store }) => store().showSidebarView('git')
   },
   {
     id: 'view.toggleSearch',
-    title: 'Search in Workspace',
-    run: ({ store }) => store().toggleSidePanel('search')
+    title: 'Search in workspace',
+    run: ({ store }) => store().showSidebarView('search')
   },
   {
     id: 'ai.openChat',
-    title: 'AI: Chat with Vault',
+    title: 'AI: Chat with vault',
     run: ({ store }) => store().toggleSidePanel('ai')
   },
   {
     id: 'ai.reindex',
-    title: 'AI: Reindex Vault for Semantic Search',
+    title: 'AI: Reindex vault for semantic search',
     run: async ({ store }) => {
       const root = store().rootPath
       if (!root) {
@@ -212,7 +242,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.modeEdit',
-    title: 'View Mode: Edit (source)',
+    title: 'View mode: Edit (source)',
     run: ({ store }) => {
       const html = activeHtmlBuffer(store())
       if (html) return store().setHtmlReading(html, false)
@@ -221,12 +251,12 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.modeHybrid',
-    title: 'View Mode: Hybrid (live preview)',
+    title: 'View mode: Hybrid (live preview)',
     run: ({ store }) => setActiveNoteMode(store(), () => 'live')
   },
   {
     id: 'view.modeReading',
-    title: 'View Mode: Reading (view only)',
+    title: 'View mode: Reading (view only)',
     run: ({ store }) => {
       const html = activeHtmlBuffer(store())
       if (html) return store().setHtmlReading(html, true)
@@ -235,7 +265,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.cycleViewMode',
-    title: 'Cycle View Mode',
+    title: 'Cycle view mode',
     run: ({ store }) => {
       // An HTML file has two views, not three; cycling it is toggling it.
       const html = activeHtmlBuffer(store())
@@ -245,7 +275,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleHtmlPreview',
-    title: 'Toggle HTML Preview',
+    title: 'Toggle HTML preview',
     run: ({ store }) => {
       const html = activeHtmlBuffer(store())
       if (html) store().toggleHtmlReading(html)
@@ -256,13 +286,13 @@ export const builtinCommands: Command[] = [
     // Kept for the "Source Mode" menu item + existing shortcut: toggle
     // between source (edit) and hybrid (live).
     id: 'view.toggleSourceMode',
-    title: 'Toggle Source Mode',
+    title: 'Toggle source mode',
     run: ({ store }) =>
       setActiveNoteMode(store(), (shown) => (shown === 'source' ? 'live' : 'source'))
   },
   {
     id: 'view.toggleTypewriter',
-    title: 'Toggle Typewriter Mode',
+    title: 'Toggle typewriter mode',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, typewriter: !e.typewriter } })
@@ -270,7 +300,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleMinimap',
-    title: 'Collapse or Expand the Minimap',
+    title: 'Collapse or expand the minimap',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, minimapCollapsed: !e.minimapCollapsed } })
@@ -278,7 +308,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleFocusMode',
-    title: 'Toggle Focus Mode',
+    title: 'Toggle focus mode',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, focusMode: !e.focusMode } })
@@ -286,7 +316,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.toggleReflow',
-    title: 'Toggle Reflow Paragraphs',
+    title: 'Toggle reflow paragraphs',
     run: ({ store }) => {
       const m = store().settings.markdown
       store().updateSettings({ markdown: { ...m, reflowParagraphs: !m.reflowParagraphs } })
@@ -294,32 +324,32 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'note.openToday',
-    title: "Open Today's Daily Note",
+    title: "Open today's daily note",
     run: () => void openDailyNote()
   },
   {
     id: 'note.history',
-    title: 'Version History',
+    title: 'Version history',
     run: ({ store }) => store().toggleHistory()
   },
   {
     id: 'view.toggleMcp',
-    title: 'Toggle MCP Tools Panel',
+    title: 'Toggle MCP tools panel',
     run: ({ store }) => store().toggleSidePanel('mcp')
   },
   {
     id: 'view.toggleBookmarks',
-    title: 'Toggle Bookmarks Panel',
-    run: ({ store }) => store().toggleSidePanel('bookmarks')
+    title: 'Toggle bookmarks panel',
+    run: ({ store }) => store().showSidebarView('bookmarks')
   },
   {
     id: 'view.toggleOutgoing',
-    title: 'Toggle Outgoing Links Panel',
+    title: 'Toggle outgoing links panel',
     run: ({ store }) => store().toggleSidePanel('outgoing')
   },
   {
     id: 'note.toggleBookmark',
-    title: 'Bookmark This File',
+    title: 'Bookmark this file',
     run: ({ store }) => {
       const s = store()
       const path = s.activeId ? s.buffers[s.activeId]?.filePath : null
@@ -328,47 +358,47 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'note.newUnique',
-    title: 'New Unique Note (timestamp name)',
+    title: 'New unique note (timestamp name)',
     run: () => void newUniqueNote()
   },
   {
     id: 'note.random',
-    title: 'Open Random Note',
+    title: 'Open random note',
     run: () => void openRandomNote()
   },
   {
     id: 'canvas.new',
-    title: 'New Canvas',
+    title: 'New canvas',
     run: () => void newCanvas()
   },
   {
     id: 'canvas.fromCluster',
-    title: "Canvas from This Note's Cluster",
+    title: "Canvas from this note's cluster",
     run: () => void canvasFromCluster()
   },
   {
     id: 'note.clusterMoc',
-    title: "Map of Content for This Note's Cluster",
+    title: "Map of content for this note's cluster",
     run: () => void clusterMoc()
   },
   {
     id: 'note.insertTemplate',
-    title: 'Insert Template…',
+    title: 'Insert template…',
     run: ({ store }) => store().openPalette('templates')
   },
   {
     id: 'view.toggleSplit',
-    title: 'Split Editor',
+    title: 'Split editor',
     run: ({ store }) => store().toggleSplit()
   },
   {
     id: 'view.zoomIn',
-    title: 'Zoom In',
+    title: 'Zoom in',
     run: () => void invoke('window:setZoom', { by: 1 })
   },
   {
     id: 'view.zoomOut',
-    title: 'Zoom Out',
+    title: 'Zoom out',
     run: () => void invoke('window:setZoom', { by: -1 })
   },
   {
@@ -383,17 +413,17 @@ export const builtinCommands: Command[] = [
      * any other preference.
      */
     id: 'view.pageZoomIn',
-    title: 'Zoom In (page only)',
+    title: 'Zoom in (page only)',
     run: ({ store }) => stepFontSize(store(), 1)
   },
   {
     id: 'view.pageZoomOut',
-    title: 'Zoom Out (page only)',
+    title: 'Zoom out (page only)',
     run: ({ store }) => stepFontSize(store(), -1)
   },
   {
     id: 'view.pageZoomReset',
-    title: 'Reset Page Zoom',
+    title: 'Reset page zoom',
     run: ({ store }) => {
       const e = store().settings.editor
       store().updateSettings({ editor: { ...e, fontSize: DEFAULT_FONT_SIZE } })
@@ -401,17 +431,17 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.zoomReset',
-    title: 'Reset Zoom',
+    title: 'Reset zoom',
     run: () => void invoke('window:setZoom', { level: 0 })
   },
   {
     id: 'view.equalPanes',
-    title: 'Even Out Pane Widths',
+    title: 'Even out pane widths',
     run: ({ store }) => store().setPaneSizes(equalSizes(store().paneIds.length))
   },
   {
     id: 'view.widenPane',
-    title: 'Widen Focused Pane',
+    title: 'Widen focused pane',
     run: ({ store }) => {
       const { paneSizes, paneIds, focusedPane, setPaneSizes } = store()
       // The divider to the right of the focused pane, or the one to its left
@@ -423,7 +453,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.narrowPane',
-    title: 'Narrow Focused Pane',
+    title: 'Narrow focused pane',
     run: ({ store }) => {
       const { paneSizes, paneIds, focusedPane, setPaneSizes } = store()
       const sizes = fitSizes(paneSizes, paneIds.length)
@@ -433,12 +463,12 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.splitRight',
-    title: 'Split Right',
+    title: 'Split right',
     run: ({ store }) => store().splitRight()
   },
   {
     id: 'view.closePane',
-    title: 'Close Pane',
+    title: 'Close pane',
     run: ({ store }) => store().closePane(store().focusedPane)
   },
   {
@@ -448,27 +478,27 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.deleteWorkspace',
-    title: 'Delete Workspace…',
+    title: 'Delete workspace…',
     run: ({ store }) => store().openPalette('workspacesDelete')
   },
   {
     id: 'view.focusNextPane',
-    title: 'Focus Next Pane',
+    title: 'Focus next pane',
     run: ({ store }) => store().focusNextPane()
   },
   {
     id: 'view.toggleGraph',
-    title: 'Open Graph View',
+    title: 'Open graph view',
     run: ({ store }) => store().toggleGraph()
   },
   {
     id: 'view.toggleAnalytics',
-    title: 'Open Vault Analytics',
+    title: 'Open vault analytics',
     run: ({ store }) => store().toggleAnalytics()
   },
   {
     id: 'code.goToDefinition',
-    title: 'Go to Definition',
+    title: 'Go to definition',
     run: async ({ store, view }) => {
       const v = view()
       if (!v) return
@@ -478,7 +508,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'view.expandMedia',
-    title: 'Expand Diagram, Image or Equation',
+    title: 'Expand diagram, image or equation',
     run: ({ store, view }) => {
       const v = view()
       if (!v) return
@@ -536,22 +566,22 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'file.openRecent',
-    title: 'Open Recent…',
+    title: 'Open recent…',
     run: ({ store }) => store().openPalette('recent')
   },
   {
     id: 'app.quickOpen',
-    title: 'Quick Open Note',
+    title: 'Quick open note',
     run: ({ store }) => store().openPalette('files')
   },
   {
     id: 'app.commandPalette',
-    title: 'Command Palette',
+    title: 'Command palette',
     run: ({ store }) => store().openPalette('commands')
   },
   {
     id: 'block.moveUp',
-    title: 'Move Block Up',
+    title: 'Move block up',
     run: ({ view }) => {
       const v = view()
       if (v) moveBlockUp(v)
@@ -559,7 +589,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'block.moveDown',
-    title: 'Move Block Down',
+    title: 'Move block down',
     run: ({ view }) => {
       const v = view()
       if (v) moveBlockDown(v)
@@ -567,7 +597,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'format.table',
-    title: 'Line Up Table Columns',
+    title: 'Line up table columns',
     run: ({ view }) => {
       const editor = view()
       if (editor) formatTableAt(editor, editor.state.selection.main.head)
@@ -575,7 +605,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'format.unwrapParagraphs',
-    title: 'Unwrap Hard-Wrapped Paragraphs',
+    title: 'Unwrap hard-wrapped paragraphs',
     run: ({ view }) => {
       const v = view()
       if (!v) return
@@ -590,7 +620,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'note.extractSelection',
-    title: 'Extract Selection to Note',
+    title: 'Extract selection to note',
     run: async ({ store, view }) => {
       const v = view()
       const root = store().rootPath
@@ -623,7 +653,7 @@ export const builtinCommands: Command[] = [
   },
   {
     id: 'format.highlight',
-    title: 'Highlight Selection',
+    title: 'Highlight selection',
     run: ({ view }) => {
       const v = view()
       if (v) {

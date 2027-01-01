@@ -15,7 +15,7 @@ export function StatusBar(): React.JSX.Element {
   const darkTheme = useStore((s) => s.settings.darkTheme)
   const lightTheme = useStore((s) => s.settings.lightTheme)
   const setThemeMode = useStore((s) => s.setThemeMode)
-  const setDocStatsOpen = useStore((s) => s.setDocStatsOpen)
+  const setSidePanel = useStore((s) => s.setSidePanel)
   const editor = useStore((s) => s.settings.editor)
   const updateSettings = useStore((s) => s.updateSettings)
 
@@ -52,20 +52,6 @@ export function StatusBar(): React.JSX.Element {
 
   return (
     <footer className="status-bar">
-      <div className="status-bar__left">
-        <span className="status-bar__path" title={active?.filePath ?? ''}>
-          {active ? (
-            <>
-              <Icon name="file-text" size={12} className="status-bar__file-icon" />
-              <span>{active.fileName}</span>
-              {active.isDirty && <span className="status-bar__dirty-badge">● Modified</span>}
-            </>
-          ) : (
-            <span className="status-bar__ready">orrery ready</span>
-          )}
-        </span>
-      </div>
-
       <span className="status-bar__spacer" />
 
       <div className="status-bar__right">
@@ -77,40 +63,31 @@ export function StatusBar(): React.JSX.Element {
                 <span className="status-bar__item" title="Current cursor position">
                   Ln {stats.line}, Col {stats.column}
                 </span>
-
-                <span className="status-bar__sep">·</span>
               </>
             )}
 
-            {/* Word count metric pill — prose only. */}
+            {/* Word count, for prose only. */}
             {!isCode && !isDrawing && (
               <>
                 <button
                   className="status-bar__stats-btn"
-                  title="Click to view detailed document metrics"
-                  onClick={() => setDocStatsOpen(true)}
+                  title="Note statistics"
+                  onClick={() => setSidePanel('stats')}
                 >
                   <span>{stats.words.toLocaleString()} words</span>
                 </button>
-
-                <span className="status-bar__sep">·</span>
               </>
             )}
 
-            {/* Indentation & Encoding — both are about text. */}
-            {!isDrawing && (
+            {/* Indentation and encoding, which are questions about source. */}
+            {isCode && (
               <>
                 <span className="status-bar__item" title="Tab indentation width">
                   Spaces: {tabSize}
                 </span>
-
-                <span className="status-bar__sep">·</span>
-
                 <span className="status-bar__item" title="File encoding">
                   UTF-8
                 </span>
-
-                <span className="status-bar__sep">·</span>
               </>
             )}
 
@@ -127,8 +104,6 @@ export function StatusBar(): React.JSX.Element {
                 when Settings has the minimap off, which has nothing either. */}
             {hasMinimap && (
               <>
-                <span className="status-bar__sep">·</span>
-
                 <button
                   className={`status-bar__btn${expanded ? ' status-bar__btn--on' : ''}`}
                   aria-pressed={expanded}
@@ -147,10 +122,10 @@ export function StatusBar(): React.JSX.Element {
           </>
         )}
 
-        {/* Theme pill */}
+        {/* Theme */}
         <button
           className="status-bar__btn"
-          title={`Active theme: ${activeThemeName} (${mode}) — click to toggle mode`}
+          title={`Theme: ${activeThemeName} (${mode}). Click to change between light, dark and system`}
           onClick={() =>
             setThemeMode(mode === 'dark' ? 'light' : mode === 'light' ? 'system' : 'dark')
           }
