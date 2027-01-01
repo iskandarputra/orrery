@@ -2,14 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { randomUUID } from 'node:crypto'
 import { promises as fsp } from 'node:fs'
 import { dirname } from 'node:path'
-import { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import {
-  CallToolRequestSchema,
-  ListResourcesRequestSchema,
-  ListToolsRequestSchema,
-  ReadResourceRequestSchema
-} from '@modelcontextprotocol/sdk/types.js'
+import type { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js'
 import { buildNoteIndex } from '@core/notes'
 import {
   noteUri,
@@ -25,6 +18,7 @@ import type { GitService } from './git'
 import type { LinkScanner } from './link-scanner'
 import type { AskUser } from './ask-user'
 import type { McpAudit } from './mcp-audit'
+import { mcpHostSdk, type McpHostSdk } from './mcp-sdk'
 
 /**
  * The vault, as an MCP server.
@@ -158,12 +152,13 @@ export class McpHostService {
     }
 
     const body = await readBody(req)
-    const transport = new StreamableHTTPServerTransport({
+    const sdk = await mcpHostSdk()
+    const transport = new sdk.StreamableHTTPServerTransport({
       // Stateless: no session id, no table of sessions to leak or to clean up.
       sessionIdGenerator: undefined,
       enableJsonResponse: true
     })
-    const server = this.buildServer()
+    const server = this.buildServer(sdk)
     res.on('close', () => {
       void transport.close()
       void server.close()
@@ -172,13 +167,13 @@ export class McpHostService {
     await transport.handleRequest(req, res, body)
   }
 
-  private buildServer(): McpServer {
-    const server = new McpServer(
+  private buildServer({ Server, types }: McpHostSdk): McpServer {
+    const server = new Server(
       { name: 'orrery', version: '0.1.0' },
       { capabilities: { tools: {}, resources: {} } }
     )
 
-    server.setRequestHandler(ListToolsRequestSchema, () => {
+    server.setRequestHandler(types.ListToolsRequestSchema, () => {
       const { host } = this.deps.settings.get().mcp
       return {
         tools: offeredTools(host.allowWrites, host.disabledTools).map((tool) => ({
@@ -191,7 +186,7 @@ export class McpHostService {
       }
     })
 
-    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    server.setRequestHandler(types.CallToolRequestSchema, async (request) => {
       const started = Date.now()
       const name = request.params.name
       const args = (request.params.arguments ?? {}) as Record<string, unknown>
@@ -211,7 +206,7 @@ export class McpHostService {
       return { content: [{ type: 'text', text: outcome.text }], isError: outcome.isError }
     })
 
-    server.setRequestHandler(ListResourcesRequestSchema, async () => {
+    server.setRequestHandler(types.ListResourcesRequestSchema, async () => {
       const notes = await this.notes()
       return {
         resources: notes.slice(0, 500).map((path) => ({
@@ -222,7 +217,7 @@ export class McpHostService {
       }
     })
 
-    server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+    server.setRequestHandler(types.ReadResourceRequestSchema, async (request) => {
       const root = this.deps.vaultRoot() ?? ''
       const relative = pathFromUri(request.params.uri)
       const absolute = relative ? resolveInVault(root, relative) : null

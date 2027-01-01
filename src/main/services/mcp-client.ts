@@ -1,15 +1,6 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import {
-  CreateMessageRequestSchema,
-  ElicitRequestSchema,
-  ListRootsRequestSchema,
-  LoggingMessageNotificationSchema,
-  PromptListChangedNotificationSchema,
-  ResourceListChangedNotificationSchema,
-  ToolListChangedNotificationSchema
-} from '@modelcontextprotocol/sdk/types.js'
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import type { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import type { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { pathToFileURL } from 'node:url'
 import { expandEnv, type McpServerConfig } from '@core/mcp-config'
 import {
@@ -27,6 +18,7 @@ import {
   type Remembered
 } from '@core/mcp-permissions'
 import type { Settings } from '@shared/settings'
+import { mcpClientSdk, type McpClientSdk } from './mcp-sdk'
 import type { McpPromptInfo, McpResourceInfo, McpServerStatus, McpToolResult } from '@shared/types'
 import type { AskUser } from './ask-user'
 import type { McpAudit } from './mcp-audit'
@@ -154,7 +146,8 @@ export class McpClientService {
   private async handshake(connection: Connection): Promise<McpServerStatus> {
     const { config } = connection
     try {
-      const client = new Client(
+      const sdk = await mcpClientSdk()
+      const client = new sdk.Client(
         { name: 'orrery', version: '0.1.0' },
         // Declared because all three are implemented below. A client that
         // claims a capability and then refuses every request is worse than one
@@ -167,25 +160,25 @@ export class McpClientService {
           }
         }
       )
-      this.serveClientCapabilities(client, config)
+      this.serveClientCapabilities(sdk, client, config)
 
       client.onclose = () => this.onClosed(config.id)
       // A list that changes under us is the normal case: servers add tools when
       // they finish loading. Re-listing is cheap and keeps the panel honest.
       for (const schema of [
-        ToolListChangedNotificationSchema,
-        ResourceListChangedNotificationSchema,
-        PromptListChangedNotificationSchema
+        sdk.types.ToolListChangedNotificationSchema,
+        sdk.types.ResourceListChangedNotificationSchema,
+        sdk.types.PromptListChangedNotificationSchema
       ]) {
         client.setNotificationHandler(schema, () => {
           void this.refresh(config.id)
         })
       }
-      client.setNotificationHandler(LoggingMessageNotificationSchema, () => {
+      client.setNotificationHandler(sdk.types.LoggingMessageNotificationSchema, () => {
         // Kept quiet in the connection; the panel reads the audit log instead.
       })
 
-      await client.connect(this.transportFor(config), { timeout: CONNECT_TIMEOUT_MS })
+      await client.connect(this.transportFor(sdk, config), { timeout: CONNECT_TIMEOUT_MS })
       connection.client = client
       connection.retries = 0
       connection.status = { ...connection.status, state: 'ready', error: '' }
@@ -213,13 +206,17 @@ export class McpClientService {
    * dialog a tool call does, and a refusal is an answer rather than an error.
    * The third, roots, is the vault, and is not worth interrupting anyone over.
    */
-  private serveClientCapabilities(client: Client, config: McpServerConfig): void {
-    client.setRequestHandler(ListRootsRequestSchema, () => {
+  private serveClientCapabilities(
+    { types }: McpClientSdk,
+    client: Client,
+    config: McpServerConfig
+  ): void {
+    client.setRequestHandler(types.ListRootsRequestSchema, () => {
       const root = this.vaultRoot()
       return root ? { roots: [{ uri: pathToFileURL(root).href, name: 'Vault' }] } : { roots: [] }
     })
 
-    client.setRequestHandler(CreateMessageRequestSchema, async (request) => {
+    client.setRequestHandler(types.CreateMessageRequestSchema, async (request) => {
       const messages = request.params.messages
         .map((message) => {
           const content = message.content as { type?: string; text?: string }
@@ -256,7 +253,7 @@ export class McpClientService {
       }
     })
 
-    client.setRequestHandler(ElicitRequestSchema, async (request) => {
+    client.setRequestHandler(types.ElicitRequestSchema, async (request) => {
       const params = request.params as { message?: string; requestedSchema?: unknown }
       const answer = await this.ask.ask<{
         action: 'accept' | 'decline' | 'cancel'
@@ -289,13 +286,14 @@ export class McpClientService {
   }
 
   private transportFor(
+    sdk: McpClientSdk,
     config: McpServerConfig
   ): StdioClientTransport | StreamableHTTPClientTransport {
     if (config.transport === 'http') {
       const headers = Object.fromEntries(
         Object.entries(config.headers).map(([key, value]) => [key, expandEnv(value, process.env)])
       )
-      return new StreamableHTTPClientTransport(new URL(config.url), {
+      return new sdk.StreamableHTTPClientTransport(new URL(config.url), {
         requestInit: { headers }
       })
     }
@@ -307,7 +305,7 @@ export class McpClientService {
     for (const [key, value] of Object.entries(config.env)) {
       env[key] = expandEnv(value, process.env)
     }
-    return new StdioClientTransport({
+    return new sdk.StdioClientTransport({
       command: config.command,
       args: config.args,
       env,
