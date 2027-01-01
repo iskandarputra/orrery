@@ -134,7 +134,9 @@ function Pane({
     registerPaneView(bufferId, view)
     // A tab swap fires no editor update, so anything rendered *from* the
     // document — the counters, a canvas board — has to be told to re-read.
-    refreshStatsNow(view.state)
+    // Not the words of a drawing's JSON, which nobody is shown and which took
+    // 600ms to count in a large one.
+    if (!surfaceForKind(shownKind)) refreshStatsNow(view.state)
     bumpDocVersion(bufferId)
     if (focused) view.focus()
     // `focused` is read for that focus call only; re-running on it would steal

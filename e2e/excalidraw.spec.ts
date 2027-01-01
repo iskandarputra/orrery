@@ -99,6 +99,12 @@ test('a .excalidraw file opens as a drawing, not as its JSON', async () => {
   // The surface, not a text editor showing the file's source.
   await expect(page.locator('.excalidraw canvas').first()).toBeVisible()
   await expect(page.locator('.editor-pane .cm-content')).toBeHidden()
+
+  // And unedited. Nothing in this file has the `index` Excalidraw adds to each
+  // element on the way in, which is how every generated drawing arrives. The
+  // wait is for the write-back that would have followed.
+  await page.waitForTimeout(1200)
+  await expect(page.locator('.tab--active .tab__dirty-dot')).toHaveCount(0)
 })
 
 test('it draws with no network, from the fonts in the bundle', async () => {

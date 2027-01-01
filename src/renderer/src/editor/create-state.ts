@@ -256,6 +256,10 @@ export function createDocumentState(options: CreateDocumentStateOptions): Editor
   const { id, content, settings, filePath = null, onDirtyChange } = options
   const kind = options.kind ?? (filePath ? documentKind(filePath) : 'markdown')
   const isCode = kind === 'code'
+  // Not `!isCode`. A drawing or a board is neither, and for as long as the two
+  // were treated as opposites its JSON was parsed as markdown behind the
+  // canvas: 35 of the 42 seconds a 24 MB drawing took to open.
+  const isProse = kind === 'markdown'
 
   return EditorState.create({
     doc: content,
@@ -268,27 +272,29 @@ export function createDocumentState(options: CreateDocumentStateOptions): Editor
       isCode
         ? // Filled in once the grammar has loaded; see code-language.ts.
           languageCompartment.of([])
-        : markdown({
-            base: markdownLanguage, // GFM: tables, task lists, strikethrough, autolink
-            codeLanguages: languages,
-            extensions: [HighlightExtension]
-          }),
+        : isProse
+          ? markdown({
+              base: markdownLanguage, // GFM: tables, task lists, strikethrough, autolink
+              codeLanguages: languages,
+              extensions: [HighlightExtension]
+            })
+          : [],
       orreryEditorTheme(),
       // CodeMirror disables spellcheck by default; prose wants it on, and
       // Electron's checker supplies the underline and the suggestions. Code
       // does not: every identifier would be underlined as a misspelling.
-      EditorView.contentAttributes.of({ spellcheck: isCode ? 'false' : 'true' }),
+      EditorView.contentAttributes.of({ spellcheck: isProse ? 'true' : 'false' }),
       // Pasting an image into a note files it as an asset and links it. In a
       // source file that is never what was meant.
-      isCode ? [] : pasteAssets(),
-      isCode ? [] : reflowField,
+      isProse ? pasteAssets() : [],
+      isProse ? reflowField : [],
       search({ top: true }),
       keymap.of([
-        ...(isCode
-          ? []
-          : // List continuation, block moves and the highlight shortcut are all
-            // markdown editing gestures.
-            [{ key: 'Mod-Shift-h', run: toggleHighlight }, ...blockMoveKeymap, ...markdownKeymap]),
+        // List continuation, block moves and the highlight shortcut are all
+        // markdown editing gestures.
+        ...(isProse
+          ? [{ key: 'Mod-Shift-h', run: toggleHighlight }, ...blockMoveKeymap, ...markdownKeymap]
+          : []),
         ...defaultKeymap,
         ...historyKeymap,
         ...searchKeymap,

@@ -877,6 +877,8 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
           content: file.content,
           settings: settingsForDocument(get().settings, buffer.viewMode),
           filePath: buffer.filePath,
+          // A surface's file has a kind its name alone does not give it.
+          kind: buffer.kind,
           onDirtyChange: (dirty) => get().setDirty(buffer.id, dirty)
         })
         bufferRegistry.create(buffer.id, state, state.doc)
