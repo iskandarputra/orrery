@@ -61,7 +61,7 @@ function OutlineBody(): React.JSX.Element {
   if (!activeId) return <EmptyState icon="list">Open a file to see its outline.</EmptyState>
   if (surface)
     return (
-      <EmptyState icon="list">{`An outline is for text; this is a ${surface.label}.`}</EmptyState>
+      <EmptyState icon="list">{`An outline is for text, not for ${surface.label} files.`}</EmptyState>
     )
   if (symbols.length === 0)
     return (

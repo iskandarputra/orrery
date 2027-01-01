@@ -93,6 +93,99 @@ function firstHeading(body: string): string | null {
 }
 `
 
+/** A Hohmann transfer, drawn the way somebody would sketch one. */
+const DRAWING = ((): string => {
+  let seed = 1
+  const element = (
+    type: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    more = {}
+  ) => ({
+    id: `e${++seed}`,
+    type,
+    x,
+    y,
+    width,
+    height,
+    angle: 0,
+    strokeColor: '#1e1e1e',
+    backgroundColor: 'transparent',
+    fillStyle: 'solid',
+    strokeWidth: 2,
+    strokeStyle: 'solid',
+    roughness: 1,
+    opacity: 100,
+    groupIds: [],
+    frameId: null,
+    roundness: { type: 2 },
+    seed,
+    version: 1,
+    versionNonce: seed,
+    isDeleted: false,
+    boundElements: [],
+    updated: 1,
+    link: null,
+    locked: false,
+    ...more
+  })
+  const text = (x: number, y: number, words: string, strokeColor = '#1e1e1e') =>
+    element('text', x, y, words.length * 11, 25, {
+      text: words,
+      originalText: words,
+      fontSize: 20,
+      fontFamily: 5,
+      textAlign: 'left',
+      verticalAlign: 'top',
+      containerId: null,
+      autoResize: true,
+      lineHeight: 1.25,
+      strokeColor
+    })
+  const arrow = (x: number, y: number, dx: number, dy: number, strokeColor: string) =>
+    element('arrow', x, y, Math.abs(dx), Math.abs(dy), {
+      points: [
+        [0, 0],
+        [dx, dy]
+      ],
+      lastCommittedPoint: null,
+      startBinding: null,
+      endBinding: null,
+      startArrowhead: null,
+      endArrowhead: 'arrow',
+      elbowed: false,
+      strokeColor
+    })
+  const elements = [
+    element('ellipse', 280, 130, 560, 560, { strokeColor: '#1971c2' }),
+    element('ellipse', 420, 270, 280, 280, { strokeColor: '#2f9e44' }),
+    element('ellipse', 280, 212, 420, 396, { strokeColor: '#e8590c', strokeStyle: 'dashed' }),
+    element('ellipse', 530, 380, 60, 60, { backgroundColor: '#ffec99', strokeColor: '#f08c00' }),
+    element('ellipse', 688, 398, 24, 24, { backgroundColor: '#b2f2bb', strokeColor: '#2f9e44' }),
+    element('ellipse', 268, 398, 24, 24, { backgroundColor: '#a5d8ff', strokeColor: '#1971c2' }),
+    arrow(706, 392, 0, -90, '#e8590c'),
+    arrow(274, 430, 0, 90, '#e8590c'),
+    text(722, 330, 'burn 1: leave', '#e8590c'),
+    text(130, 460, 'burn 2: stay', '#e8590c'),
+    text(538, 450, 'Sun'),
+    text(722, 400, 'Earth', '#2f9e44'),
+    text(200, 395, 'Mars', '#1971c2'),
+    text(880, 200, 'Transfer orbit'),
+    text(880, 235, 'half an ellipse,', '#e8590c'),
+    text(880, 262, '259 days', '#e8590c')
+  ]
+  return JSON.stringify({
+    type: 'excalidraw',
+    version: 2,
+    source: 'https://excalidraw.com',
+    elements,
+    appState: { viewBackgroundColor: '#ffffff', gridSize: null },
+    files: {}
+  })
+})()
+
 const setTheme = async (page: Page): Promise<void> => {
   await page.evaluate(async (theme) => {
     const current = await window.orrery.invoke('settings:get', undefined)
@@ -539,6 +632,38 @@ test('vault analytics', async () => {
   await page.screenshot({ path: `${OUT}/analytics.png` })
   await command('view.toggleAnalytics')
   await expect(page.locator('.analytics__tiles')).toHaveCount(0)
+})
+
+test('peeking at the uses of a name', async () => {
+  await page.locator('.tab', { hasText: 'notes.ts' }).first().click()
+  await expect(page.locator('.tab--active')).toContainText('notes.ts')
+  const name = page.locator('.cm-line', { hasText: 'data.title ??' }).getByText('firstHeading')
+  await name.click()
+  // Again until it is there: the server starts with the file.
+  await expect(async () => {
+    await page.keyboard.press('Shift+F12')
+    await expect(page.locator('.cm-or-peek__line--target').first()).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 40_000 })
+  await page.mouse.move(900, 18)
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/peek.png` })
+  await page.keyboard.press('Escape')
+})
+
+test('a drawing', async () => {
+  // Written here rather than with the rest of the vault, so the file is not in
+  // the tree of every picture above.
+  writeFileSync(join(vault, 'Transfer orbit.excalidraw'), DRAWING)
+  await expect(treeFile('Transfer orbit.excalidraw')).toBeVisible({ timeout: 15_000 })
+  await treeFile('Transfer orbit.excalidraw').click()
+  await expect(page.locator('.excalidraw canvas').first()).toBeVisible({ timeout: 30_000 })
+  // An outline has nothing to say about a drawing, and the drawing wants the room.
+  const outline = page.locator('.rpanel button[aria-label^="Close"]').first()
+  if (await outline.isVisible()) await outline.click()
+  await page.mouse.move(900, 18)
+  // Its handwriting font arrives after the first paint.
+  await page.waitForTimeout(2500)
+  await page.screenshot({ path: `${OUT}/drawing.png` })
 })
 
 test('three panes, in a light theme', async () => {

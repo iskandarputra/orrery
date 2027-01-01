@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
-  <img alt="Electron" src="https://img.shields.io/badge/Electron-43-47848F.svg">
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-45-47848F.svg">
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6.svg">
   <a href="https://github.com/iskandarputra/orrery/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iskandarputra/orrery/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/iskandarputra/orrery/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/iskandarputra/orrery"></a>
@@ -31,7 +31,7 @@ practice a folder of notes and a folder of code are the same folder.
 
 **Why you might not.** It is version 0.2.0, by one developer, with Linux
 packages only. The parts that could lose your work are covered by atomic
-writes, conflict detection on save, and 1,767 unit and about 530 end-to-end
+writes, conflict detection on save, and 1,878 unit and 558 end-to-end
 tests. Everything else is early software that has been used in anger by
 exactly one person. Keep your vault in git, which you should be doing anyway,
 and which Orrery will help you with.
@@ -174,7 +174,7 @@ them out with their links already drawn. **Map of Content** does the same as a
 note, a list of the cluster you can keep editing.
 
 `Ctrl+P` opens any note by fuzzy name, `Ctrl+Shift+R` reopens something you had
-open before, and `Ctrl+Shift+P` runs any of 106 commands. In the same box, `:`
+open before, and `Ctrl+Shift+P` runs any of 121 commands. In the same box, `:`
 jumps to a line and `@` jumps to a heading or a declaration inside the file you
 are looking at. Prompts from connected MCP servers are in there too, since a
 prompt is a command someone else wrote. Two of those commands are for when you
@@ -252,13 +252,15 @@ file, so an edit three thousand lines down is visible from the top. The
 file in front of you, and gives the text back the width.
 
 **Language servers** come with it for TypeScript, JavaScript, Python, JSON, CSS,
-HTML, YAML and shell, and Rust, Go and C use the one from their toolchain: hover
-types, completion, diagnostics in the gutter, and every question you can ask
+HTML, YAML and shell, and Rust, Go and C use the one from their toolchain: types
+and documentation on hover, coloured as the code is, completion, diagnostics in the gutter, and every question you can ask
 about a name. Right-click one for its definition (`F12`), type, source or
 implementations. Peek at it in place (`Alt+F12`, or `Shift+F12` for its uses),
 or list every reference in the side panel (`Shift+Alt+F12`). `Ctrl+Alt+-` goes
 back. One you have installed yourself is used first, and a language without any
 still gets highlighting and folding.
+
+![The two uses of a function listed in place under the line that asked, with the code around the first of them](docs/screenshots/peek.png)
 
 **Who changed this, and when.** File annotations put the author and age of each
 line beside it, and clicking one opens that commit's diff. File history lists
@@ -275,7 +277,10 @@ as text, because it is also a file you edit.
 
 **Drawings** are a first-class file type. `.excalidraw` files open as an
 Excalidraw canvas and save in Excalidraw's own format, so a board made here
-opens on excalidraw.com and one made there opens here.
+opens on excalidraw.com and one made there opens here. Large ones are fine: a
+24 MB drawing of 35,581 shapes opens in about a second and a half.
+
+![A drawing of a transfer orbit from Earth to Mars, open on the Excalidraw canvas with its tools above](docs/screenshots/drawing.png)
 
 ### Web pages, read or edited
 
@@ -485,7 +490,7 @@ Trusted local code, in the Obsidian sense.
 Electron · React 19 · TypeScript (strict) · CodeMirror 6 · Zustand · zod.
 
 ```
-src/core/      pure logic. No Electron, no DOM, no editor. 82 modules, each with tests
+src/core/      pure logic. No Electron, no DOM, no editor. 90 modules, each with tests
 src/shared/    the IPC contract both processes compile against
 src/main/      files, git, language servers, terminal, embeddings
 src/preload/   the one bridge
