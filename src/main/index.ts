@@ -26,6 +26,8 @@ import { SidecarClient } from './services/sidecar'
 import { sidecarPath } from './services/sidecar-path'
 import { ExportService } from './services/exporter'
 import { FileSystemService } from './services/file-system'
+import { graphOnThread } from './services/graph-thread'
+import graphWorkerPath from './services/graph-worker?modulePath'
 import { LinkScanner } from './services/link-scanner'
 import { SettingsStore } from './services/settings-store'
 import { OpenRequests } from './services/open-requests'
@@ -129,7 +131,7 @@ if (!gotLock) {
   const pdfDrafts = new PdfDrafts()
   // Notes written but never given a file, kept across a quit.
   const draftNotes = new DraftNotes(join(app.getPath('userData'), 'drafts'))
-  const links = new LinkScanner(sidecar, pdfText)
+  const links = new LinkScanner(sidecar, pdfText, graphOnThread(graphWorkerPath))
   const exporter = new ExportService()
   const ai = new AiService(() => settings.get())
   const embeddings = new EmbeddingService(() => settings.get(), app.getPath('userData'))

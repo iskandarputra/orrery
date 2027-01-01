@@ -1,13 +1,12 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fingerprintVault, type FileStamp } from '@core/fingerprint'
-import { buildGraph, type GraphFile } from '@core/graph'
 import { importsFamily } from '@core/code-links'
 import { matchesAnyGlob, parsePatternList } from '@core/glob'
 import { resolve } from '@core/link-resolution'
-import { analyzeGraph } from '@core/metrics'
 import { buildSearchMatcher, type SearchOptions } from '@core/search-query'
 import type { BacklinkHit, GraphAnalysis, GraphEdge } from '@shared/types'
+import { buildAnalysis, type GraphBuilder } from './graph-build'
 import type { SidecarClient } from './sidecar'
 
 const IGNORED_DIRS = new Set(['.git', 'node_modules', '.svn', '.hg'])
@@ -25,25 +24,6 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024
 /** A document with pages, read by the PDF reader rather than as text. */
 const isPdf = (name: string): boolean => /\.pdf$/i.test(name)
 const MAX_HITS = 200
-const READ_CONCURRENCY = 32
-
-/** `items.map(fn)`, with at most `limit` calls in flight, results in input order. */
-async function mapLimited<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results = new Array<R>(items.length)
-  let next = 0
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next++
-      results[index] = await fn(items[index]!)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return results
-}
 
 /**
  * Reads the vault: backlinks and full-text search, plus the cached graph both
@@ -66,6 +46,8 @@ export class LinkScanner {
    * that on faith, and a future caller with its own opinion pays for it here.
    */
   private cache = new Map<string, { fingerprint: string; analysis: GraphAnalysis }>()
+  /** The newest build under way per vault. */
+  private building = new Map<string, { fingerprint: string; analysis: Promise<GraphAnalysis> }>()
 
   /**
    * Optional Rust sidecar. Search is the one method hot enough to be worth
@@ -82,7 +64,9 @@ export class LinkScanner {
      * it, a search covers the papers as well as the notes, which is the whole
      * reason a knowledge base should be able to open a PDF at all.
      */
-    private readonly pdfText: { read(path: string): Promise<{ pages: string[] }> } | null = null
+    private readonly pdfText: { read(path: string): Promise<{ pages: string[] }> } | null = null,
+    /** In this process unless told otherwise; the app passes `graphOnThread`. */
+    private readonly build: GraphBuilder = buildAnalysis
   ) {}
 
   /**
@@ -231,32 +215,24 @@ export class LinkScanner {
     const cached = this.cache.get(rootPath)
     if (cached?.fingerprint === fingerprint) return cached.analysis
 
-    // Read several at a time, in walk order. One at a time left the thread pool
-    // idle between files; all at once opens a descriptor per file and a vault
-    // of 20,000 notes runs out of them.
-    const read = await mapLimited(
-      stamps,
-      READ_CONCURRENCY,
-      async (stamp): Promise<GraphFile | null> => {
-        try {
-          return {
-            path: stamp.path,
-            stem: path.basename(stamp.path).replace(/\.[^.]+$/, ''),
-            content: await fs.readFile(stamp.path, 'utf-8'),
-            mtimeMs: stamp.mtimeMs
-          }
-        } catch {
-          return null // vanished between the walk and the read
-        }
-      }
-    )
-    const files = read.filter((file): file is GraphFile => file !== null)
+    // The map, the backlinks panel and an MCP client can all ask while one build
+    // is running, now that main is free to hear them.
+    const running = this.building.get(rootPath)
+    if (running?.fingerprint === fingerprint) return running.analysis
 
-    // One pass over the vault feeds both the graph and its analysis, so every
-    // surface (graph, analytics view, note panel) reads the same numbers.
-    const analysis = analyzeGraph(buildGraph(files, rootPath), { now: Date.now() })
-    this.cache.set(rootPath, { fingerprint, analysis })
-    return analysis
+    const analysis = this.build(rootPath, stamps)
+    const entry = { fingerprint, analysis }
+    this.building.set(rootPath, entry)
+    try {
+      const built = await analysis
+      // A build that was overtaken must not replace the newer one's answer.
+      if (this.building.get(rootPath) === entry) {
+        this.cache.set(rootPath, { fingerprint, analysis: built })
+      }
+      return built
+    } finally {
+      if (this.building.get(rootPath) === entry) this.building.delete(rootPath)
+    }
   }
 
   /**
