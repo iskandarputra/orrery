@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -84,5 +84,44 @@ describe.skipIf(process.platform === 'win32')('LspService', () => {
 
   it('has nothing to say about a file it was never shown', async () => {
     expect(await lsp.locations('definition', join(dir, 'elsewhere.py'), 0, 0)).toEqual([])
+  })
+
+  // The Prisma server takes a refusal of the first as a crash, and the AWK one
+  // of the second. The last acts on files, so it is refused.
+  it('answers what a server asks on starting, and refuses what would act', async () => {
+    const replies = join(dir, 'replies.log')
+    const script = join(dir, 'asks.cjs')
+    writeFileSync(
+      script,
+      `const fs = require('fs')
+      const send = (m) => {
+        const s = JSON.stringify({ jsonrpc: '2.0', ...m })
+        process.stdout.write('Content-Length: ' + Buffer.byteLength(s) + '\\r\\n\\r\\n' + s)
+      }
+      const asked = ['client/registerCapability', 'workspace/workspaceFolders', 'workspace/applyEdit']
+      process.stdin.on('data', (chunk) => {
+        for (const part of String(chunk).split(/Content-Length: \\d+\\r\\n\\r\\n/).filter(Boolean)) {
+          const m = JSON.parse(part)
+          if (m.method === 'initialize') {
+            send({ id: m.id, result: { capabilities: {} } })
+            asked.forEach((method, i) => send({ id: 'q' + i, method }))
+          } else if (m.id) fs.appendFileSync(${JSON.stringify(replies)}, part + '\\n')
+        }
+      })`
+    )
+    const shim = join(dir, 'bin', 'pls')
+    writeFileSync(shim, `#!/bin/sh\nexec node ${script}\n`, { mode: 0o755 })
+    await lsp.openDocument(join(dir, 'loose', 'a.pl'), 'print 1;\n')
+    const answers = await vi.waitFor(
+      () => {
+        const lines = readFileSync(replies, 'utf-8').trim().split('\n')
+        expect(lines).toHaveLength(3)
+        return lines.map((line) => JSON.parse(line) as Record<string, unknown>)
+      },
+      { timeout: 5000 }
+    )
+    expect(answers[0]).toMatchObject({ id: 'q0', result: null })
+    expect(answers[1]).toMatchObject({ id: 'q1', result: [{ name: 'loose' }] })
+    expect(answers[2]).toMatchObject({ id: 'q2', error: { code: -32601 } })
   })
 })

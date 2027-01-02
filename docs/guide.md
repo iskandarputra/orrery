@@ -208,7 +208,7 @@ cherry-pick it onto the branch you are on.
 
 ![A TypeScript file with syntax highlighting, folding, git change bars in the gutter, the change ruler on the scroll track, a minimap and the symbol outline](screenshots/code.png)
 
-**Code files are treated as code.** Highlighting for 143 languages, folding,
+**Code files are treated as code.** Highlighting for 190 languages, folding,
 bracket matching, multiple cursors, column selection, an outline of
 declarations, and a minimap. Markdown's machinery stays well away from them:
 read `[1, 2, 3]` in a JSON file as a link and you have silently changed what the
@@ -221,7 +221,9 @@ file, so an edit three thousand lines down is visible from the top. The
 file in front of you, and gives the text back the width.
 
 **Language servers** come with it for TypeScript, JavaScript, Python, JSON, CSS,
-HTML, YAML and shell, and Rust, Go and C use the one from their toolchain: types
+HTML, YAML, shell, Dockerfiles and Vim script. About 70 more languages, from Java
+and C# to Zig, use the one from their own tools as soon as it is installed;
+Settings, Language Servers lists them and says how to get each. They give types
 and documentation on hover, coloured as the code is, completion, diagnostics in the gutter, and every question you can ask
 about a name. Right-click one for its definition (`F12`), type, source or
 implementations. Peek at it in place (`Alt+F12`, or `Shift+F12` for its uses),

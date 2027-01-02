@@ -19,27 +19,22 @@ function when(at: number): string {
   return sameDay ? `Today ${time}` : `${date.toLocaleDateString()} ${time}`
 }
 
-/**
- * Past versions of the open note, taken automatically on save.
- *
- * Restoring writes into the editor rather than over the file, so it lands in
- * the undo history like any other edit — a restore you didn't mean is one
- * Ctrl+Z away, and nothing is lost until you save.
- */
-export function HistoryModal(): React.JSX.Element | null {
-  const open = useStore((s) => s.historyOpen)
+/** One note's history. Mounted afresh for each, so nothing is left from the last. */
+function History({ activePath }: { activePath: string | null }): React.JSX.Element {
   const close = useStore((s) => s.toggleHistory)
-  const activePath = useStore((s) =>
-    s.activeId ? (s.buffers[s.activeId]?.filePath ?? null) : null
-  )
   const showToast = useStore((s) => s.showToast)
 
   const [versions, setVersions] = useState<Version[] | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [preview, setPreview] = useState('')
+  /** What was read, and which version it is. Restoring is only offered when that
+      is the one selected: it used to restore whatever had been read last, which
+      just after opening was a version of the note looked at before. */
+  const [read, setRead] = useState<{ id: string; content: string | null } | null>(null)
+  const loaded = read !== null && read.id === selected
+  const preview = loaded ? read.content : null
 
   useEffect(() => {
-    if (!open || !activePath) return
+    if (!activePath) return
     let stale = false
     void invoke('history:list', { path: activePath })
       .then((list) => {
@@ -51,22 +46,22 @@ export function HistoryModal(): React.JSX.Element | null {
     return () => {
       stale = true
     }
-  }, [open, activePath])
+  }, [activePath])
 
   useEffect(() => {
-    if (!open || !activePath || !selected) return
+    if (!activePath || !selected) return
     let stale = false
     void invoke('history:read', { path: activePath, id: selected })
-      .then((content) => !stale && setPreview(content))
-      .catch(() => !stale && setPreview(''))
+      .then((content) => !stale && setRead({ id: selected, content }))
+      .catch(() => !stale && setRead({ id: selected, content: null }))
     return () => {
       stale = true
     }
-  }, [open, activePath, selected])
+  }, [activePath, selected])
 
   const restore = useCallback((): void => {
     const view = getActiveView()
-    if (!view || !preview) return
+    if (!view || preview === null) return
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: preview },
       userEvent: 'restore.version'
@@ -77,15 +72,12 @@ export function HistoryModal(): React.JSX.Element | null {
   }, [preview, showToast, close])
 
   useEffect(() => {
-    if (!open) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, close])
-
-  if (!open) return null
+  }, [close])
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -133,8 +125,16 @@ export function HistoryModal(): React.JSX.Element | null {
               ))}
             </ul>
             <div className="history__preview">
-              <pre>{preview || 'Empty version'}</pre>
-              <button className="btn btn--primary history__restore" onClick={restore}>
+              <pre>
+                {!loaded
+                  ? 'Reading this version…'
+                  : (preview ?? 'This version could not be read.') || 'Empty version'}
+              </pre>
+              <button
+                className="btn btn--primary history__restore"
+                disabled={preview === null}
+                onClick={restore}
+              >
                 Restore this version
               </button>
             </div>
@@ -143,4 +143,19 @@ export function HistoryModal(): React.JSX.Element | null {
       </div>
     </div>
   )
+}
+
+/**
+ * Past versions of the open note, taken automatically on save.
+ *
+ * Restoring writes into the editor rather than over the file, so it lands in
+ * the undo history like any other edit: a restore you didn't mean is one
+ * Ctrl+Z away, and nothing is lost until you save.
+ */
+export function HistoryModal(): React.JSX.Element | null {
+  const open = useStore((s) => s.historyOpen)
+  const activePath = useStore((s) =>
+    s.activeId ? (s.buffers[s.activeId]?.filePath ?? null) : null
+  )
+  return open ? <History key={activePath} activePath={activePath} /> : null
 }

@@ -217,6 +217,17 @@ function getBufferEditorState(id: string, activeId: string | null): EditorState 
   return bufferRegistry.get(id)?.state ?? null
 }
 
+/**
+ * Whether the text in front of somebody differs from what was last saved, asked
+ * of the text and not of the `isDirty` flag. Anything that waited for the disk
+ * has to ask again when it comes back: the answer from before is about a
+ * document that may have been typed in since.
+ */
+function hasUnsavedText(id: string, activeId: string | null): boolean {
+  const state = getBufferEditorState(id, activeId)
+  return state !== null && bufferRegistry.isDirty(id, state.doc)
+}
+
 let sessionTimer: ReturnType<typeof setTimeout> | null = null
 let unsavedSession: AppState | null = null
 
@@ -732,7 +743,9 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
             filePath: targetPath,
             fileName: basename(targetPath),
             savedMtimeMs: result.mtimeMs,
-            isDirty: false,
+            // Not `false`. What was typed during the write is not in the file,
+            // and calling it saved let the watcher's reload wipe it.
+            isDirty: hasUnsavedText(id, s.activeId),
             // It has a name of its own now, so it is not an untitled note and
             // must not be counted as one when the next is named.
             untitledNumber: undefined
@@ -758,7 +771,11 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
           set((s) => ({
             buffers: {
               ...s.buffers,
-              [id]: { ...(s.buffers[id] ?? buffer), savedMtimeMs: result.mtimeMs, isDirty: false }
+              [id]: {
+                ...(s.buffers[id] ?? buffer),
+                savedMtimeMs: result.mtimeMs,
+                isDirty: hasUnsavedText(id, s.activeId)
+              }
             }
           }))
           return true
@@ -852,6 +869,11 @@ export const createDocumentsSlice: StateCreator<AppState, [], [], DocumentsSlice
     if (!buffer || buffer.isDirty) return
     try {
       const file = await invoke('fs:readFile', { path })
+      // Asked again, because the read took time. Text typed or a version
+      // restored while it was out was replaced by what the disk had. The
+      // file's time is left as it was, so the next save says there is a
+      // conflict rather than writing over the other change.
+      if (!get().buffers[buffer.id] || hasUnsavedText(buffer.id, get().activeId)) return
       const current = getBufferEditorState(buffer.id, get().activeId)
       if (!current || current.doc.toString() === file.content) {
         set((s) => ({

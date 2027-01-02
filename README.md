@@ -49,9 +49,10 @@
 
 ### Code
 
-- Highlighting for 143 languages, with a minimap and change markers
+- Highlighting for 190 languages, with a minimap and change markers
 - Go to definition, peek, find references and see who changed a line
-- TypeScript, Python, JSON, CSS, HTML, YAML and shell support included
+- TypeScript, Python, JSON, CSS, HTML, YAML, shell, Dockerfile and Vim support
+  included, and about 70 more languages once their own tools are installed
 - Git and a terminal in the same window
 
 ![Peeking at where a function is used, without leaving the file](docs/screenshots/peek.png)

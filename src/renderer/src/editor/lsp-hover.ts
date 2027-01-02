@@ -1,6 +1,6 @@
 import { hoverTooltip, type EditorView, type Tooltip } from '@codemirror/view'
 import { LanguageDescription } from '@codemirror/language'
-import { languages } from '@codemirror/language-data'
+import { allLanguages } from './languages'
 import type { Extension } from '@codemirror/state'
 import type { HoverBlock } from '@core/hover-content'
 import { serverForFile } from '@core/lsp-servers'
@@ -16,7 +16,7 @@ async function codeBlock(text: string, lang: string | null, path: string): Promi
   pre.className = 'cm-or-hover__code'
   // A fence that names no language is about the file being read.
   const language = lang
-    ? LanguageDescription.matchLanguageName(languages, lang, false)
+    ? LanguageDescription.matchLanguageName(allLanguages, lang, false)
     : findLanguage(basename(path))
   let at = 0
   for (const { from, to, cls } of await coloursFor(text, language)) {

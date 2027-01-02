@@ -1,6 +1,6 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { appState } from '@/state/app-state-access'
-import { languages } from '@codemirror/language-data'
+import { allLanguages } from './languages'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { resolveFile, resolveNote } from '@core/notes'
@@ -31,7 +31,7 @@ export function mountPreview(parent: HTMLElement, text: string, sourcePath: stri
       extensions: [
         markdown({
           base: markdownLanguage,
-          codeLanguages: languages,
+          codeLanguages: allLanguages,
           extensions: [HighlightExtension]
         }),
         orreryEditorTheme(),

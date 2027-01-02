@@ -14,4 +14,5 @@ playwright-report/
 blob-report/
 native/target/
 resources/sidecar/
+licenses/THIRD-PARTY-LICENSES.txt
 src/renderer/public/

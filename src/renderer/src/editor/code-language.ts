@@ -1,6 +1,6 @@
 import { Compartment } from '@codemirror/state'
 import { LanguageDescription } from '@codemirror/language'
-import { languages } from '@codemirror/language-data'
+import { allLanguages } from './languages'
 import type { EditorView } from '@codemirror/view'
 import { docPathFacet } from './doc-context'
 
@@ -12,7 +12,7 @@ import { docPathFacet } from './doc-context'
 export const languageCompartment = new Compartment()
 
 export function findLanguage(fileName: string): LanguageDescription | null {
-  return LanguageDescription.matchFilename(languages, fileName)
+  return LanguageDescription.matchFilename(allLanguages, fileName)
 }
 
 /** What the status bar calls this buffer. */

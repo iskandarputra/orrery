@@ -87,7 +87,8 @@ Where each kind of test lives:
 - `renderer/`: behaviour goes through Playwright against the built app. Unit
   tests cover the editor extensions that can be driven headlessly.
 - **New UI needs a `Surface` in `e2e/ui-audit.spec.ts` in the same change.** It
-  measures contrast and pointer target size across all 28 themes, and surfaces
+  measures contrast and pointer target size across the seven themes
+  with the least room to spare, and surfaces
   added later are surfaces that were never measured.
 
 ## Performance work

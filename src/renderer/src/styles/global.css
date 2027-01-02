@@ -3556,13 +3556,15 @@ textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 0 8px;
   border-radius: var(--or-radius-sm);
   background: var(--or-input-bg);
   border: 1px solid var(--or-border);
 }
 
 .theme-filter-input-wrap input {
+  /* The box looks 26px tall, and only the words in it took a click. */
+  min-height: 24px;
   border: none;
   background: transparent;
   outline: none;

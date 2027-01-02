@@ -22,7 +22,7 @@ unless you would rather not be.
 
 ## Supported versions
 
-Version 0.1.x, and only the latest commit on `main`. Orrery is pre-1.0 software
+Version 0.2.x, and only the latest commit on `main`. Orrery is pre-1.0 software
 with no release branches, so a fix lands on `main` and nowhere else.
 
 ## What is trusted, and what is not
@@ -104,9 +104,11 @@ Opening a source file starts a program that reads it and the project round it.
 - **Nothing is fetched for a file.** JSON and YAML name their schema by address,
   and both servers would go and get it. They are told to ask Orrery, which
   refuses. Downloading types in the background is off too.
-- **`rust-analyzer` is the exception**, and it is yours, not ours: it runs a
-  project's build scripts and macros, as `cargo build` does. Do not open a Rust
-  project you would not build.
+- **The servers you install yourself are the exception.** Many of them build the
+  project to understand it, so they run code from it: `rust-analyzer` runs build
+  scripts and macros, and those for Java, Kotlin, Scala, Elixir, C#, Haskell and
+  Zig run the project's build. Do not open a project in those languages that you
+  would not build. The Svelte one is told not to run `svelte.config.js`.
 
 `src/main/services/lsp-packaged.test.ts` plants a program and a schema address
 and checks that neither is touched.

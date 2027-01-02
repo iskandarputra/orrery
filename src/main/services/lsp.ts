@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { access, readFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { MessageDecoder, encodeMessage, type RpcMessage } from './lsp-protocol'
 import {
   allServers,
@@ -52,6 +52,13 @@ const MAX_LINE_LENGTH = 400
  */
 const MAX_COMPLETIONS = 200
 
+/** Requests that only announce something. */
+const NOTED = new Set([
+  'client/registerCapability',
+  'client/unregisterCapability',
+  'window/workDoneProgress/create'
+])
+
 class Session {
   readonly decoder = new MessageDecoder()
   /** In-flight requests by id, so a response can find who asked. */
@@ -72,6 +79,10 @@ class Session {
     readonly spec: ServerSpec,
     readonly root: string
   ) {}
+}
+
+function foldersOf({ root }: Session): { uri: string; name: string }[] {
+  return [{ uri: uriOf(root), name: basename(root) }]
 }
 
 /**
@@ -238,6 +249,7 @@ export class LspService {
       {
         processId: process.pid,
         rootUri: uriOf(session.root),
+        workspaceFolders: foldersOf(session),
         initializationOptions: optionsFor(session.spec),
         capabilities: {
           workspace: { configuration: true },
@@ -301,10 +313,15 @@ export class LspService {
   }
 
   /**
-   * Settings, and nothing else. In particular not the contents of an address,
-   * which is how the JSON and YAML servers ask for a schema named in a file.
+   * Settings, where the project is, and a nod to what only tells us something.
+   *
+   * A refusal is not harmless: the Prisma server takes one as a crash. What is
+   * still refused is anything that acts, and the contents of an address, which
+   * is how the JSON and YAML servers ask for a schema named in a file.
    */
   private answer(session: Session, message: RpcMessage): Partial<RpcMessage> {
+    if (message.method === 'workspace/workspaceFolders') return { result: foldersOf(session) }
+    if (NOTED.has(message.method ?? '')) return { result: null }
     if (message.method !== 'workspace/configuration') {
       return { error: { code: METHOD_NOT_FOUND, message: 'Not supported' } }
     }

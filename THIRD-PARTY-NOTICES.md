@@ -1,8 +1,17 @@
 # Third-party notices
 
 Orrery is MIT licensed (see [LICENSE](LICENSE)). It redistributes the fonts and
-libraries below, which carry their own terms. Nothing here is copyleft: there is
-no GPL, LGPL, AGPL or SSPL anywhere in the production dependency tree.
+libraries below, which carry their own terms.
+
+This page is the summary. The full licence text and copyright notice of every
+package and crate comes with the application, in
+`resources/licenses/THIRD-PARTY-LICENSES.txt` where it is installed.
+
+Nearly all of it is permissive. One library is not: `elkjs`, which lays out some
+mermaid diagrams, is offered under EPL-2.0 or GPL-3.0-or-later. Orrery uses it
+under EPL-2.0, unmodified. That licence covers `elkjs` itself and not the rest of
+the application. Its source is at
+[github.com/kieler/elkjs](https://github.com/kieler/elkjs).
 
 ## Fonts bundled in the application
 
@@ -63,22 +72,23 @@ here to identify a file's type, which is what they are for.
 
 ## Notable libraries
 
-Full terms for every dependency are in each package under `node_modules`.
-`npx license-checker --production --summary` reproduces the breakdown.
+The full list is written each time the application is packaged. `npm run licenses`
+writes it to `licenses/` to be read.
 
-| Library                                     | Licence                                       |
-| ------------------------------------------- | --------------------------------------------- |
-| Electron, React, CodeMirror 6, Zustand, zod | MIT                                           |
-| `@excalidraw/excalidraw`                    | MIT                                           |
-| `@replit/codemirror-minimap`                | MIT                                           |
-| `node-pty`, `@xterm/xterm`                  | MIT                                           |
-| `@modelcontextprotocol/sdk`                 | MIT                                           |
-| `typescript`, `typescript-language-server`  | Apache-2.0                                    |
-| `pyright`, `bash-language-server`           | MIT                                           |
-| `vscode-langservers-extracted`              | MIT                                           |
-| `yaml-language-server`                      | MIT                                           |
-| `dompurify`                                 | MPL-2.0 OR Apache-2.0 (used under Apache-2.0) |
-| `pako`                                      | MIT AND Zlib                                  |
+| Library                                     | Licence                                          |
+| ------------------------------------------- | ------------------------------------------------ |
+| Electron, React, CodeMirror 6, Zustand, zod | MIT                                              |
+| `@excalidraw/excalidraw`                    | MIT                                              |
+| `@replit/codemirror-minimap`                | MIT                                              |
+| `node-pty`, `@xterm/xterm`                  | MIT                                              |
+| `@modelcontextprotocol/sdk`                 | MIT                                              |
+| `typescript`, `typescript-language-server`  | Apache-2.0                                       |
+| `pyright`, `bash-language-server`           | MIT                                              |
+| `vscode-langservers-extracted`              | MIT                                              |
+| `yaml-language-server`                      | MIT                                              |
+| `dompurify`                                 | MPL-2.0 OR Apache-2.0 (used under Apache-2.0)    |
+| `pako`                                      | MIT AND Zlib                                     |
+| `elkjs`, through `mermaid`                  | EPL-2.0 OR GPL-3.0-or-later (used under EPL-2.0) |
 
 Electron bundles Chromium (BSD-3-Clause and others) and Node.js (MIT); their
 notices ship inside the Electron distribution.
@@ -103,5 +113,6 @@ copies of its data files, in `pdfjs/LICENSE` inside the application.
 
 ## The Rust sidecar
 
-`native/orrery-sidecar` depends on `serde`, `serde_json`, `regex` and `ignore`,
-each MIT OR Apache-2.0. Run `cargo license` in that directory for the full tree.
+`native/orrery-sidecar` depends on `serde`, `serde_json` and `regex`, each MIT OR
+Apache-2.0, and `ignore`, which is Unlicense OR MIT. All are used under MIT.
+Everything they bring with them is in the full list too.

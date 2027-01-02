@@ -52,7 +52,8 @@ your test only checks that something does not happen, write the one that checks
 it does.
 
 New UI needs a `Surface` in `e2e/ui-audit.spec.ts` in the same change. It
-measures contrast and pointer-target size across all 28 themes, and surfaces
+measures contrast and pointer-target size across the seven themes
+with the least room to spare, and surfaces
 added later tend to be surfaces that were never measured.
 
 ## Formatting

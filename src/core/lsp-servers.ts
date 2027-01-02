@@ -1,3 +1,4 @@
+import { EXTERNAL_SERVERS } from './lsp-external'
 import { basename, extname } from './paths'
 
 /**
@@ -6,8 +7,9 @@ import { basename, extname } from './paths'
  * The ones that are npm packages ship with the app. They used to be looked for
  * on PATH like the rest, to keep the download small, and the result was that
  * opening a TypeScript file did nothing until you had read a toast and run a
- * command. The ones that belong to a compiler (Rust, Go, C) are still looked
- * for: nobody writes those languages without the toolchain they come from.
+ * command. The ones that belong to a compiler are still looked for: nobody
+ * writes those languages without the toolchain they come from. Rust, Go and C
+ * are here because setup installs them, and the rest are in `lsp-external.ts`.
  *
  * One you have installed yourself comes first, so a newer version wins.
  */
@@ -26,7 +28,7 @@ export interface ServerSpec {
   probe?: string[]
   /** Its entry point under node_modules, when it ships with the app. */
   script?: string
-  /** What the user would run to get it. Shown when it is missing. */
+  /** What the user would run to get it, or `see` and an address. */
   install: string
   /** Files that mark the top of a project in this language. */
   rootMarkers: string[]
@@ -139,7 +141,38 @@ const SERVERS: ServerSpec[] = [
     args: [],
     install: 'sudo apt install clangd',
     rootMarkers: ['compile_commands.json', 'CMakeLists.txt', 'Makefile']
-  }
+  },
+  {
+    id: 'docker',
+    label: 'Dockerfile',
+    command: 'docker-langserver',
+    args: ['--stdio'],
+    script: 'dockerfile-language-server-nodejs/bin/docker-langserver',
+    install: 'npm i -g dockerfile-language-server-nodejs',
+    rootMarkers: []
+  },
+  {
+    id: 'vim',
+    label: 'Vim script',
+    command: 'vim-language-server',
+    args: ['--stdio'],
+    script: 'vim-language-server/bin/index.js',
+    install: 'npm i -g vim-language-server',
+    rootMarkers: []
+  },
+  ...EXTERNAL_SERVERS.map((server): ServerSpec => {
+    const [command, ...args] = server.run.split(' ')
+    return {
+      id: server.id,
+      label: server.label,
+      command: command!,
+      args,
+      install: server.install,
+      rootMarkers: server.roots?.split(' ') ?? [],
+      ...(server.options && { options: server.options }),
+      ...(server.settings && { settings: server.settings })
+    }
+  })
 ]
 
 /**
@@ -177,11 +210,52 @@ const BY_EXTENSION: Record<string, [server: string, languageId: string]> = {
   '.cc': ['c', 'cpp'],
   '.cpp': ['c', 'cpp'],
   '.cxx': ['c', 'cpp'],
-  '.hpp': ['c', 'cpp']
+  '.hpp': ['c', 'cpp'],
+  '.hh': ['c', 'cpp'],
+  '.hxx': ['c', 'cpp'],
+  '.ino': ['c', 'cpp'],
+  '.m': ['c', 'objective-c'],
+  '.mm': ['c', 'objective-cpp'],
+  '.cu': ['c', 'cuda-cpp'],
+  '.dockerfile': ['docker', 'dockerfile'],
+  '.vim': ['vim', 'vim']
+}
+
+/** Files known by their whole name. */
+const BY_NAME: Record<string, [server: string, languageId: string]> = {
+  'go.mod': ['go', 'go.mod'],
+  'go.work': ['go', 'go.work'],
+  Dockerfile: ['docker', 'dockerfile'],
+  Containerfile: ['docker', 'dockerfile'],
+  '.vimrc': ['vim', 'vim'],
+  '.bashrc': ['shell', 'shellscript'],
+  '.profile': ['shell', 'shellscript']
+}
+
+for (const { id, files } of EXTERNAL_SERVERS) {
+  for (const entry of files.split(' ')) {
+    const [name, languageId = id] = entry.split(':') as [string, string?]
+    const table = name.startsWith('.') ? BY_EXTENSION : BY_NAME
+    table[name.startsWith('.') ? name.toLowerCase() : name] ??= [id, languageId]
+  }
+}
+
+function entryFor(filePath: string): [server: string, languageId: string] | undefined {
+  const name = basename(filePath)
+  // `Dockerfile.dev` is a Dockerfile, whatever its extension says.
+  if (/^(Dockerfile|Containerfile)\./.test(name)) return BY_NAME['Dockerfile']
+  return BY_NAME[name] ?? BY_EXTENSION[extname(name).toLowerCase()]
 }
 
 /** Files that take comments in spite of their extension. */
 const JSON_WITH_COMMENTS = /^(tsconfig|jsconfig)(\..+)?\.json$/
+
+/** How to get a server, as a sentence. */
+export function howToGet({ install }: ServerSpec): string {
+  return install.startsWith('see ')
+    ? `Get it from ${install.slice('see '.length)}`
+    : `To get it, run: ${install}`
+}
 
 export function allServers(): ServerSpec[] {
   return SERVERS
@@ -189,12 +263,12 @@ export function allServers(): ServerSpec[] {
 
 /** The server that would serve this file, installed or not. */
 export function serverForFile(filePath: string): ServerSpec | null {
-  const id = BY_EXTENSION[extname(filePath).toLowerCase()]?.[0]
+  const id = entryFor(filePath)?.[0]
   return SERVERS.find((s) => s.id === id) ?? null
 }
 
 /** The `languageId` to report in `textDocument/didOpen`. */
 export function languageIdForFile(filePath: string): string | null {
   if (JSON_WITH_COMMENTS.test(basename(filePath))) return 'jsonc'
-  return BY_EXTENSION[extname(filePath).toLowerCase()]?.[1] ?? null
+  return entryFor(filePath)?.[1] ?? null
 }

@@ -14,7 +14,7 @@ import {
   indentOnInput,
   indentUnit
 } from '@codemirror/language'
-import { languages } from '@codemirror/language-data'
+import { allLanguages } from './languages'
 import { lintGutter } from '@codemirror/lint'
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
@@ -275,7 +275,7 @@ export function createDocumentState(options: CreateDocumentStateOptions): Editor
         : isProse
           ? markdown({
               base: markdownLanguage, // GFM: tables, task lists, strikethrough, autolink
-              codeLanguages: languages,
+              codeLanguages: allLanguages,
               extensions: [HighlightExtension]
             })
           : [],

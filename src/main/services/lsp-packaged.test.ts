@@ -74,7 +74,9 @@ describe.skipIf(process.platform === 'win32')('the servers that ship', () => {
     ['types.py', 'n: int = "text"\n', /not assignable|incompatible/i],
     ['broken.css', 'a { color red }\n', /colon expected/i],
     ['broken.json', '{ "a": }\n', /value expected/i],
-    ['broken.yaml', 'a: [1, 2\n', /flow|expected/i]
+    ['broken.yaml', 'a: [1, 2\n', /flow|expected/i],
+    ['Dockerfile', 'FRMO alpine\n', /unknown instruction/i],
+    ['broken.vim', 'if 1\n', /endif/i]
   ])(
     '%s is checked',
     async (name, text, expected) => {
@@ -112,6 +114,17 @@ describe.skipIf(process.platform === 'win32')('the servers that ship', () => {
     expect(await locateServer(rust)).toBeNull()
     writeFileSync(standIn, '#!/bin/sh\necho 1.0\n', { mode: 0o755 })
     expect((await locateServer(rust))?.source).toBe('installed')
+  })
+
+  it('finds one installed under nvm, and the node beside it', async () => {
+    const bin = join(dir, '.nvm', 'versions', 'node', 'v22.1.0', 'bin')
+    mkdirSync(bin, { recursive: true })
+    writeFileSync(join(bin, 'intelephense'), '#!/usr/bin/env node\n', { mode: 0o755 })
+    vi.stubEnv('HOME', dir)
+    vi.stubEnv('PATH', '/usr/bin:/bin')
+    const launch = await locateServer(allServers().find((s) => s.id === 'php')!)
+    expect(launch?.command).toBe(join(bin, 'intelephense'))
+    expect(launch?.env['PATH']).toBe(`/usr/bin:/bin:${bin}`)
   })
 
   it('does not run the TypeScript that is in the folder', async () => {

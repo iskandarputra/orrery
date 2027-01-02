@@ -823,6 +823,22 @@ const SURFACES: Surface[] = [
     }
   },
   {
+    name: 'language servers',
+    root: '.settings',
+    open: async () => {
+      await runCommand('app.openSettings')
+      await page.locator('.settings').getByText('Language Servers', { exact: true }).click()
+      // Both kinds of row: one that is here, and one that says how to get it.
+      await expect(page.locator('.lsp-pill--on').first()).toBeVisible()
+      await page.getByLabel('Filter languages').fill('a')
+      await expect(page.getByText('Not on this machine')).toBeVisible()
+    },
+    close: async () => {
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.settings')).toHaveCount(0)
+    }
+  },
+  {
     name: 'command palette',
     root: '.palette',
     open: async () => {
