@@ -104,8 +104,10 @@ cmd_doctor() {
 }
 
 cmd_setup() {
-  step "system packages for Electron and headless tests"
+  step "system packages for Electron, headless tests and C code"
   local pkgs=(xvfb libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils)
+  # Unless there is one already, which may be from a versioned package.
+  have clangd || pkgs+=(clangd)
   local missing=()
   for p in "${pkgs[@]}"; do
     dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p")
@@ -137,7 +139,8 @@ cmd_setup() {
   fi
 
   # The servers for web languages, Python, YAML and shell are npm packages, so
-  # they arrived above. These two come from their own toolchains.
+  # they arrived above, and clangd with the system packages. These two come from
+  # their own toolchains.
   step "language servers"
   if have rustup && ! rust-analyzer --version >/dev/null 2>&1; then
     rustup component add rust-analyzer || warn "rust-analyzer could not be added"
