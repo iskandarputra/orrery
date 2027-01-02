@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { allServers, languageIdForFile, serverForFile } from './lsp-servers'
+import { EXTERNAL_SERVERS } from './lsp-external'
+import { allServers, howToGet, languageIdForFile, serverForFile } from './lsp-servers'
 
 describe('serverForFile', () => {
   it.each([
@@ -11,7 +12,15 @@ describe('serverForFile', () => {
     ['a.yml', 'yaml'],
     ['a.sh', 'shell'],
     ['a.rs', 'rust'],
-    ['a.hpp', 'c']
+    ['a.hpp', 'c'],
+    ['Dockerfile', 'docker'],
+    ['Dockerfile.dev', 'docker'],
+    ['go.mod', 'go'],
+    ['CMakeLists.txt', 'cmake'],
+    ['/vault/Makefile', 'make'],
+    ['Main.java', 'java'],
+    ['a.R', 'r'],
+    ['a.zig', 'zig']
   ])('%s is served by %s', (file, id) => {
     expect(serverForFile(file)?.id).toBe(id)
   })
@@ -19,7 +28,6 @@ describe('serverForFile', () => {
   it('returns nothing for a language with no server, and for prose', () => {
     expect(serverForFile('notes.md')).toBeNull()
     expect(serverForFile('a.txt')).toBeNull()
-    expect(serverForFile('Makefile')).toBeNull()
   })
 })
 
@@ -32,6 +40,9 @@ describe('languageIdForFile', () => {
     ['a.json', 'json'],
     ['tsconfig.json', 'jsonc'],
     ['tsconfig.web.json', 'jsonc'],
+    ['a.sv', 'systemverilog'],
+    ['a.proto', 'proto'],
+    ['Dockerfile.dev', 'dockerfile'],
     ['a.md', null]
   ])('%s is %s', (file, id) => {
     expect(languageIdForFile(file)).toBe(id)
@@ -48,5 +59,21 @@ describe('allServers', () => {
   it('has no duplicate ids', () => {
     const ids = allServers().map((s) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+  // A second claim on a file is dropped without a word, and that server is
+  // then one nobody can start.
+  it('gives each file to one server', () => {
+    for (const { id, files } of EXTERNAL_SERVERS) {
+      for (const file of files.split(' ')) {
+        const name = file.split(':')[0]!
+        expect(serverForFile(name.startsWith('.') ? `a${name}` : name)?.id, file).toBe(id)
+      }
+    }
+  })
+
+  it('says how to get one, as a command or as an address', () => {
+    const say = (id: string): string => howToGet(allServers().find((s) => s.id === id)!)
+    expect(say('ruby')).toBe('To get it, run: gem install ruby-lsp')
+    expect(say('zig')).toBe('Get it from zigtools.org/zls/install')
   })
 })

@@ -1,6 +1,6 @@
 import { EditorView } from '@codemirror/view'
 import type { CodeLocation, LocationKind } from '@core/code-locations'
-import { serverForFile } from '@core/lsp-servers'
+import { howToGet, serverForFile } from '@core/lsp-servers'
 import { appState } from '@/state/app-state-access'
 import { invoke } from '@/services/client'
 import { getActiveView, viewForBuffer } from './active-view'
@@ -44,10 +44,7 @@ async function find(view: EditorView, kind: LocationKind): Promise<CodeLocation[
   // which reads as a fact about the code.
   const installed = await invoke('lsp:installed', undefined).catch(() => null)
   if (installed?.[server.id] === 'missing') {
-    store.showToast(
-      `${server.label} needs its language server. Install it with: ${server.install}`,
-      'info'
-    )
+    store.showToast(`${server.label} needs its language server. ${howToGet(server)}`, 'info')
   } else {
     store.showToast(`No ${NOUN[kind]} found for ${symbolAt(view)}`, 'info')
   }
