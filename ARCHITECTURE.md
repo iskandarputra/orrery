@@ -19,8 +19,8 @@ Nothing points back up the list. `main` and `renderer` never import each other.
 They meet at `shared/ipc.ts`, the only description of what may cross.
 
 **`src/core` is the important one.** It runs in a bare Node process, so its
-tests need no Electron, no browser and no build step: 71 modules, one test
-file each, and the whole suite is seconds. That is why logic belongs there
+tests need no Electron, no browser and no build step: about 90 modules,
+each tested, and the whole suite is seconds. That is why logic belongs there
 and not in a component or a store.
 
 ## Where does this code go?
@@ -84,7 +84,7 @@ Excalidraw is a built-in that uses only what a community plugin can reach.
 - **`renderer/`**: behaviour goes through Playwright against the built app. Unit
   tests cover the editor extensions that can be driven headlessly.
 - **`e2e/ui-audit.spec.ts`**: every surface is measured for contrast and target
-  size in all 28 themes. **Add a `Surface` in the same change as the UI**, and
+  size in the seven themes with the least room to spare. **Add a `Surface` in the same change as the UI**, and
   restore panel state in its `close()`.
 
 A test that cannot fail is worse than no test. When you fix something, break the

@@ -22,7 +22,7 @@ unless you would rather not be.
 
 ## Supported versions
 
-Version 0.1.x, and only the latest commit on `main`. Orrery is pre-1.0 software
+Version 0.2.x, and only the latest commit on `main`. Orrery is pre-1.0 software
 with no release branches, so a fix lands on `main` and nowhere else.
 
 ## What is trusted, and what is not

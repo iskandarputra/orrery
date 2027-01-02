@@ -19,6 +19,8 @@ files:
   - '!node_modules/tesseract.js-core/**'
   - '!node_modules/@tesseract.js-data/**'
   - '!node_modules/pdfjs-dist/{web,build,image_decoders,iccs,types}/**'
+# Writes licenses/THIRD-PARTY-LICENSES.txt, which is not kept in the repository.
+beforePack: ./scripts/make-licenses.mjs
 asar: true
 # Pyright says nothing at all when it is started from inside the archive. It
 # needs no other package, so it can sit beside it. See services/lsp-locate.ts.
